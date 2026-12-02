@@ -1478,6 +1478,43 @@ namespace Web.Migrations
                     b.ToTable("DossierCarboneCollaborateurs");
                 });
 
+            modelBuilder.Entity("Web.Data.DriversResultat", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CompleteLe")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ScoreFaisPlaisir")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ScoreFaisUnEffort")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ScoreFaisVite")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ScoreSoisFort")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ScoreSoisParfait")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UtilisateurId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UtilisateurId");
+
+                    b.ToTable("DriversResultats");
+                });
+
             modelBuilder.Entity("Web.Data.Emargement", b =>
                 {
                     b.Property<int>("Id")
@@ -2978,6 +3015,17 @@ namespace Web.Migrations
                         .IsRequired();
 
                     b.Navigation("DossierCarbone");
+
+                    b.Navigation("Utilisateur");
+                });
+
+            modelBuilder.Entity("Web.Data.DriversResultat", b =>
+                {
+                    b.HasOne("Web.Data.ApplicationUser", "Utilisateur")
+                        .WithMany()
+                        .HasForeignKey("UtilisateurId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Utilisateur");
                 });

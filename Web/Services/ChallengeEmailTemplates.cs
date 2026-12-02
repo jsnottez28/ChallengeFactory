@@ -371,6 +371,30 @@ public static class ChallengeEmailTemplates
         return (sujet, corps);
     }
 
+    // Test des Drivers (Analyse Transactionnelle) : envoye automatiquement des que le
+    // stagiaire termine le test (cf. DriversService.RepondreAsync).
+    public static (string Sujet, string CorpsHtml) ResultatDrivers(Application.Common.Interfaces.DriversResultatInfo resultat)
+    {
+        const string sujet = "Votre profil de Drivers (Analyse Transactionnelle)";
+
+        var listeCategories = string.Join("", resultat.Categories.Select(c =>
+            $"""
+            <p><strong>{WebUtility.HtmlEncode(c.Nom)}{(c.EstDominante ? " ★" : "")} — {c.Score}/{c.ScoreMax}</strong><br>
+            {WebUtility.HtmlEncode(c.Description)}</p>
+            """));
+
+        var corps = $"""
+            <p>Bonjour,</p>
+            <p>Merci d'avoir complété le test des Drivers. Voici votre résultat :</p>
+            <p>{WebUtility.HtmlEncode(resultat.Resume)}</p>
+            {listeCategories}
+            <p style="color:#888780; font-size:12px;">Un driver n'est pas un trait de personnalité figé : ce résultat reflète votre situation au moment où vous avez passé le test.</p>
+            <p style="color:#888780; font-size:12px;">Test adapté de Kahler, T. &amp; Capers, H. (1974), "The Miniscript", Transactional Analysis Journal.</p>
+            """;
+
+        return (sujet, corps);
+    }
+
     // Test de gestion des conflits Thomas-Kilmann (TKI) : envoye automatiquement des que le
     // stagiaire termine le test (cf. KilmannService.RepondreAsync).
     public static (string Sujet, string CorpsHtml) ResultatKilmann(Application.Common.Interfaces.KilmannResultatInfo resultat)

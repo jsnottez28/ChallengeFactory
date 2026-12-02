@@ -50,6 +50,12 @@ public class TestsPsychotechniquesModel : PageModel
                 Description = "30 énoncés à choix forcé entre deux comportements, mode de gestion des conflits dominant selon la méthode Thomas-Kilmann (Rivaliser, Collaborer, Compromis, Éviter, Céder).",
                 LienAcces = Url.Page("/Dashboard/TestKilmann", null, null, Request.Scheme) ?? "/Dashboard/TestKilmann",
             },
+            new TestPsychotechniqueItem
+            {
+                Nom = "Test des Drivers",
+                Description = "50 affirmations notées de 0 à 4, profil de drivers selon l'Analyse Transactionnelle (Fais vite, Fais un effort, Sois fort, Sois parfait, Fais plaisir).",
+                LienAcces = Url.Page("/Dashboard/TestDrivers", null, null, Request.Scheme) ?? "/Dashboard/TestDrivers",
+            },
         ];
     }
 

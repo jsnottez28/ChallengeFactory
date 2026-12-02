@@ -163,6 +163,15 @@ body {
     <div class="status-msg @(Model.DernierEnvoiReussi ? "ok" : "ko")">@Model.StatusMessage</div>
   }
 
+  @if (Model.AfficherQuestionnaire && !Model.EstConnecte)
+  {
+    <div class="status-msg ok">
+      🔑 Vous avez déjà un compte Challenges Factory ?
+      <a href="/Identity/Account/Login?ReturnUrl=@Uri.EscapeDataString(Request.Path + Request.QueryString)">Connectez-vous</a>
+      avant de commencer pour que votre résultat soit automatiquement enregistré.
+    </div>
+  }
+
   @if (Model.AfficherQuestionnaire && Model.Etape == 1)
   {
     <form method="post" asp-page-handler="Likert" id="scForm">
