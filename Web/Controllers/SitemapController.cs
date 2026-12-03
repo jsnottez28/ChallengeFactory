@@ -27,6 +27,7 @@ public class SitemapController(IArticleService articleService, IRapportService r
         ("/bilan-carbone", new DateTime(2026, 9, 11), "monthly", "0.9"),
         ("/bilan-de-competences", new DateTime(2026, 9, 11), "monthly", "0.8"),
         ("/bilan-carbone-eure-et-loir", new DateTime(2026, 9, 11), "monthly", "0.7"),
+        ("/pre-diagnostic-carbone", new DateTime(2026, 12, 3), "monthly", "0.7"),
         ("/ecolabels-labels-environnementaux", new DateTime(2026, 11, 19), "monthly", "0.6"),
         ("/label-rse-ecovadis", new DateTime(2026, 11, 19), "monthly", "0.6"),
         ("/acv-simplifiee", new DateTime(2026, 11, 19), "monthly", "0.6"),
