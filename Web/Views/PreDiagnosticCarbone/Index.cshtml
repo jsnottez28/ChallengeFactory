@@ -145,6 +145,10 @@
                         }
                     </div>
 
+                    @if (!string.IsNullOrWhiteSpace(ViewData["RecaptchaSiteKey"] as string))
+                    {
+                        <div class="g-recaptcha mb-3" data-sitekey="@ViewData["RecaptchaSiteKey"]"></div>
+                    }
                     <button type="submit" class="cf-btn cf-btn-primary">Calculer mon estimation</button>
                 </form>
 
@@ -159,4 +163,8 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    @if (!string.IsNullOrWhiteSpace(ViewData["RecaptchaSiteKey"] as string))
+    {
+        <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+    }
 }

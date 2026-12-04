@@ -235,6 +235,7 @@ namespace Web.Controllers
         [Route("reclamation")]
         public IActionResult Reclamation()
         {
+            ExposerCleRecaptcha();
             return View(new ReclamationFormModel());
         }
 
@@ -243,8 +244,16 @@ namespace Web.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Reclamation(ReclamationFormModel model)
         {
+            ExposerCleRecaptcha();
+
             if (!ModelState.IsValid)
             {
+                return View(model);
+            }
+
+            if (!await _recaptchaService.ValiderAsync(Request.Form["g-recaptcha-response"]))
+            {
+                ModelState.AddModelError(string.Empty, "Merci de confirmer que vous n'êtes pas un robot.");
                 return View(model);
             }
 

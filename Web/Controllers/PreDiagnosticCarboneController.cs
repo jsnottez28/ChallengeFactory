@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using Application.Common.Interfaces;
+using Infrastructure.ExternalServices.Recaptcha;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Web.Data;
 
 namespace Web.Controllers;
@@ -9,18 +11,26 @@ namespace Web.Controllers;
 // Pre-diagnostic carbone : estimation rapide en approche monetaire, accessible sans
 // compte, distincte du Bilan Carbone(R) complet reserve a une prestation avec un praticien
 // - cf. IPreBilanCarboneService pour le detail de la demarche et du choix de vocabulaire.
+// reCAPTCHA sur le POST : meme principe que HomeController.Contact/Accessibilite/
+// Reclamation, formulaire public sans compte particulierement expose au spam (lead-gen).
 [Route("pre-diagnostic-carbone")]
 public class PreDiagnosticCarboneController(
     IPreBilanCarboneService preBilanService,
     ICollecteCarboneService collecteService,
     SignInManager<ApplicationUser> signInManager,
-    UserManager<ApplicationUser> userManager) : Controller
+    UserManager<ApplicationUser> userManager,
+    IRecaptchaService recaptchaService,
+    IOptions<RecaptchaSettings> recaptchaOptions) : Controller
 {
     private const string CleTempDataDernierPreBilan = "DernierPreBilanId";
+    private readonly RecaptchaSettings _recaptchaSettings = recaptchaOptions.Value;
+
+    private void ExposerCleRecaptcha() => ViewData["RecaptchaSiteKey"] = _recaptchaSettings.SiteKey;
 
     [HttpGet("")]
     public async Task<IActionResult> Index()
     {
+        ExposerCleRecaptcha();
         var facteurs = await preBilanService.GetFacteursDisponiblesAsync();
         ViewData["Facteurs"] = facteurs;
 
@@ -48,6 +58,7 @@ public class PreDiagnosticCarboneController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Index(PreDiagnosticCarboneFormModel model)
     {
+        ExposerCleRecaptcha();
         var facteurs = await preBilanService.GetFacteursDisponiblesAsync();
         ViewData["Facteurs"] = facteurs;
         var estConnecte = signInManager.IsSignedIn(User);
@@ -55,6 +66,12 @@ public class PreDiagnosticCarboneController(
 
         if (!ModelState.IsValid)
         {
+            return View(model);
+        }
+
+        if (!await recaptchaService.ValiderAsync(Request.Form["g-recaptcha-response"]))
+        {
+            ModelState.AddModelError(string.Empty, "Merci de confirmer que vous n'êtes pas un robot.");
             return View(model);
         }
 
