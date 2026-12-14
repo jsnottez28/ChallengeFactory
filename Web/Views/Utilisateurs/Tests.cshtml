@@ -133,10 +133,75 @@
                             <div class="row g-2 text-center mb-2">
                                 @foreach (var ancre in sc.Ancres)
                                 {
-                                    <div class="col-4"><strong>@ancre.Code</strong><br>@ancre.Score/@ancre.ScoreMax</div>
+                                    <div class="col-4">
+                                        <strong>@ancre.Code</strong><br>
+                                        @ancre.Score/@ancre.ScoreMax
+                                        @if (ancre.Score > ancre.ScoreMax)
+                                        {
+                                            <br><span class="text-muted" style="font-size:11px;">dont choix prioritaire</span>
+                                        }
+                                    </div>
                                 }
                             </div>
                             <p class="text-muted small mb-0">@sc.Resume</p>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h2 class="h5 mb-0">Test Thomas-Kilmann</h2>
+                    </div>
+                    <div class="card-body p-4">
+                        @if (Model.ResultatKilmann is null)
+                        {
+                            <p class="text-muted mb-0">Cet utilisateur n'a pas encore passé le test Thomas-Kilmann.</p>
+                        }
+                        else
+                        {
+                            var km = Model.ResultatKilmann;
+                            var dominant = km.Modes.First(m => m.Code == km.ProfilDominant);
+                            <p class="text-muted small mb-2">Passé le @km.CompleteLe.ToLocalTime().ToString("dd/MM/yyyy à HH:mm")</p>
+                            <h3 class="h6 mb-2">Mode dominant : @dominant.Nom</h3>
+                            <p class="mb-2">@dominant.Description</p>
+                            <div class="row g-2 text-center">
+                                @foreach (var mode in km.Modes)
+                                {
+                                    <div class="col-2 col-md"><strong>@mode.Code</strong><br>@mode.Score/12</div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-6">
+                <div class="card border-0 shadow-sm h-100">
+                    <div class="card-header bg-white border-bottom p-4">
+                        <h2 class="h5 mb-0">Test des Drivers</h2>
+                    </div>
+                    <div class="card-body p-4">
+                        @if (Model.ResultatDrivers is null)
+                        {
+                            <p class="text-muted mb-0">Cet utilisateur n'a pas encore passé le test des Drivers.</p>
+                        }
+                        else
+                        {
+                            var dr = Model.ResultatDrivers;
+                            <p class="text-muted small mb-2">Passé le @dr.CompleteLe.ToLocalTime().ToString("dd/MM/yyyy à HH:mm")</p>
+                            @foreach (var categorie in dr.Categories.Where(c => c.EstDominante))
+                            {
+                                <h3 class="h6 mb-2">@categorie.Nom ★</h3>
+                            }
+                            <div class="row g-2 text-center mb-2">
+                                @foreach (var categorie in dr.Categories)
+                                {
+                                    <div class="col-4"><strong>@categorie.Code</strong><br>@categorie.Score/@categorie.ScoreMax</div>
+                                }
+                            </div>
+                            <p class="text-muted small mb-0">@dr.Resume</p>
                         }
                     </div>
                 </div>

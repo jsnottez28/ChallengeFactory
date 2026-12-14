@@ -15,7 +15,9 @@ public class UtilisateursController(
     IDiscService discService,
     IRiasecService riasecService,
     IBigFiveService bigFiveService,
-    IScheinService scheinService) : Controller
+    IScheinService scheinService,
+    IKilmannService kilmannService,
+    IDriversService driversService) : Controller
 {
     [HttpGet("{userId}/Roles")]
     [Authorize(Policy = "Droit:UTILISATEUR.CONSULTER")]
@@ -144,8 +146,10 @@ public class UtilisateursController(
     }
 
     // Point d'acces unique aux resultats de tous les tests psychotechniques d'un stagiaire
-    // (aujourd'hui : DISC, RIASEC). D'autres tests s'ajouteront ici au meme endroit plutot
-    // que d'ajouter un bouton dedie par test sur la liste des utilisateurs.
+    // (DISC, RIASEC, Big Five, ancres de carriere Schein, Thomas-Kilmann, Drivers) - c'est
+    // ici (et non via une Cohorte) qu'un Gestionnaire/Coach consulte le resultat d'un
+    // utilisateur qui a passe un test hors de tout parcours (lien fixe envoye directement,
+    // cf. IDiscService/IScheinService/...).
     [HttpGet("{userId}/Tests")]
     [Authorize(Policy = "Droit:TEST.CONSULTER")]
     public async Task<IActionResult> Tests(string userId)
@@ -166,6 +170,8 @@ public class UtilisateursController(
             ResultatRiasec = await riasecService.GetDernierResultatAsync(userId),
             ResultatBigFive = await bigFiveService.GetDernierResultatAsync(userId),
             ResultatSchein = await scheinService.GetDernierResultatAsync(userId),
+            ResultatKilmann = await kilmannService.GetDernierResultatAsync(userId),
+            ResultatDrivers = await driversService.GetDernierResultatAsync(userId),
         };
 
         return View(model);
@@ -179,6 +185,8 @@ public class UtilisateursController(
         public DiscResultatInfo? ResultatDisc { get; set; }
         public BigFiveResultatInfo? ResultatBigFive { get; set; }
         public ScheinResultatInfo? ResultatSchein { get; set; }
+        public KilmannResultatInfo? ResultatKilmann { get; set; }
+        public DriversResultatInfo? ResultatDrivers { get; set; }
     }
 
     public sealed class UserCartesViewModel
