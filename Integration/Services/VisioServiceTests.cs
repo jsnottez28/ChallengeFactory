@@ -84,4 +84,36 @@ public class VisioServiceTests
 
         Assert.True(success, errorMessage);
     }
+
+    // Non-regression sur un bug reel signale par l'utilisateur (19h30 saisi -> 20h30
+    // affiche) : reproduit le pipeline CohortesController.PlanifierVisio ->
+    // VisioService.PlanifierAsync -> affichage, pour confirmer que l'heure murale saisie
+    // (France) ressort identique a l'affichage. Necessite TZ=Europe/Paris au lancement
+    // (dotnet test) pour etre discriminant, sinon Local == Utc dans l'environnement CI.
+    [Fact]
+    public async Task PlanifierAsync_RoundTrip_HeureMuraleIdentiqueAAffichage()
+    {
+        await using var dbContext = InMemoryDbContextFactory.Create();
+        var (visioService, cohorteId, gestionnaire) = await PreparerCohorteActiveAsync(dbContext);
+
+        // Simule exactement ce que le model binder ASP.NET Core produit pour un input
+        // datetime-local "2026-12-20T19:30" : un DateTime Kind=Unspecified portant les
+        // chiffres litteraux saisis par le Gestionnaire (heure murale France).
+        var heureSaisieParLeGestionnaire = new DateTime(2026, 12, 20, 19, 30, 0, DateTimeKind.Unspecified);
+
+        // Meme conversion que CohortesController.PlanifierVisio (le correctif).
+        var dateVisioUtc = DateTime.SpecifyKind(heureSaisieParLeGestionnaire, DateTimeKind.Local).ToUniversalTime();
+
+        var (success, errorMessage) = await visioService.PlanifierAsync(cohorteId, gestionnaire.Id, dateVisioUtc, "https://meet.test.local/seance");
+        Assert.True(success, errorMessage);
+
+        var etape = await visioService.GetEtapeCouranteAsync(cohorteId);
+        Assert.NotNull(etape?.DateVisio);
+
+        // Meme affichage que Cohortes/Details.cshtml et MesTests/Utilisateurs/Tests.
+        var heureAffichee = etape!.DateVisio!.Value.ToLocalTime();
+
+        Assert.Equal(heureSaisieParLeGestionnaire.Hour, heureAffichee.Hour);
+        Assert.Equal(heureSaisieParLeGestionnaire.Minute, heureAffichee.Minute);
+    }
 }

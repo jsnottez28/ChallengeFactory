@@ -143,7 +143,20 @@ public class CohortesController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PlanifierVisio(int id, DateTime? dateVisio, string? lienVisio)
     {
-        var (success, errorMessage) = await visioService.PlanifierAsync(id, userManager.GetUserId(User)!, dateVisio, lienVisio);
+        // Le champ datetime-local du formulaire ne porte aucune information de fuseau : la
+        // valeur saisie est l'heure murale du Gestionnaire (France). On la marque explicitement
+        // Local puis on convertit en UTC ici, avant d'appeler le service - IVisioService.
+        // PlanifierAsync attend une date deja en UTC (cf. ses comparaisons a DateTime.UtcNow et
+        // ses tests d'integration, qui lui passent directement des DateTime.UtcNow...). Sans
+        // cette conversion, la date etait stockee telle quelle (heure locale non convertie),
+        // puis affichee via .ToLocalTime() (qui traite un DateTime non converti comme deja UTC)
+        // - d'ou le decalage d'une heure constate en hiver (CET, UTC+1) entre la saisie et
+        // l'affichage. Meme principe que ArticlesAdminController.VersInput/RapportsAdminController.
+        var dateVisioUtc = dateVisio.HasValue
+            ? DateTime.SpecifyKind(dateVisio.Value, DateTimeKind.Local).ToUniversalTime()
+            : (DateTime?)null;
+
+        var (success, errorMessage) = await visioService.PlanifierAsync(id, userManager.GetUserId(User)!, dateVisioUtc, lienVisio);
         TempData["StatusMessage"] = success ? "Visio enregistrée." : errorMessage;
         return RedirectToAction(nameof(Details), new { id });
     }
