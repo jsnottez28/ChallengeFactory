@@ -107,6 +107,83 @@
             </div>
         </div>
 
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom p-4">
+                <h2 class="h5 mb-0">Test des ancres de carrière</h2>
+            </div>
+            <div class="card-body p-4">
+                @if (Model.ScheinResultat is null)
+                {
+                    <p class="text-muted mb-0">Pas encore passé — ce test vous sera proposé au fil de votre parcours.</p>
+                }
+                else
+                {
+                    var sc = Model.ScheinResultat;
+                    <p class="text-muted small mb-3">Passé le @sc.CompleteLe.ToLocalTime().ToString("dd/MM/yyyy à HH:mm")</p>
+                    <p class="text-muted mb-3">@sc.Resume</p>
+                    @foreach (var ancre in sc.Ancres.Where(a => a.EstDominante))
+                    {
+                        <p class="mb-1">
+                            <strong>@ancre.Nom ★</strong> :
+                            @ancre.Score/@ancre.ScoreMax
+                            @if (ancre.Score > ancre.ScoreMax)
+                            {
+                                <text>&nbsp;(dont points du choix prioritaire)</text>
+                            }
+                        </p>
+                    }
+                }
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom p-4">
+                <h2 class="h5 mb-0">Test Thomas-Kilmann</h2>
+            </div>
+            <div class="card-body p-4">
+                @if (Model.KilmannResultat is null)
+                {
+                    <p class="text-muted mb-0">Pas encore passé — ce test vous sera proposé au fil de votre parcours.</p>
+                }
+                else
+                {
+                    var km = Model.KilmannResultat;
+                    var dominant = km.Modes.First(m => m.Code == km.ProfilDominant);
+                    <p class="text-muted small mb-3">Passé le @km.CompleteLe.ToLocalTime().ToString("dd/MM/yyyy à HH:mm")</p>
+                    <p class="mb-2">Mode dominant : <strong>@dominant.Nom</strong></p>
+                    <p class="text-muted mb-3">@dominant.Description</p>
+                    <div class="row g-2 text-center" style="max-width: 480px;">
+                        @foreach (var mode in km.Modes)
+                        {
+                            <div class="col-2 col-md"><strong>@mode.Code</strong><br><span class="text-muted small">@mode.Score/12</span></div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-bottom p-4">
+                <h2 class="h5 mb-0">Test des Drivers</h2>
+            </div>
+            <div class="card-body p-4">
+                @if (Model.DriversResultat is null)
+                {
+                    <p class="text-muted mb-0">Pas encore passé — ce test vous sera proposé au fil de votre parcours.</p>
+                }
+                else
+                {
+                    var dr = Model.DriversResultat;
+                    <p class="text-muted small mb-3">Passé le @dr.CompleteLe.ToLocalTime().ToString("dd/MM/yyyy à HH:mm")</p>
+                    <p class="text-muted mb-3">@dr.Resume</p>
+                    @foreach (var categorie in dr.Categories.Where(c => c.EstDominante))
+                    {
+                        <p class="mb-1"><strong>@categorie.Nom ★</strong> : @categorie.Score/@categorie.ScoreMax</p>
+                    }
+                }
+            </div>
+        </div>
+
         @* D'autres tests psychotechniques s'ajouteront ici, chacun dans sa propre carte -
            cf. MesTestsModel. *@
     </div>

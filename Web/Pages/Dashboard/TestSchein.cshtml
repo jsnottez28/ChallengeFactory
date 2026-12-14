@@ -262,7 +262,13 @@ body {
         <div class="ancre-box @(ancre.EstDominante ? "dominante" : "")">
           <div class="ancre-head">
             <span class="ancre-nom">@ancre.Nom@(ancre.EstDominante ? " ★" : "")</span>
-            <span class="ancre-score">@ancre.Score / @ancre.ScoreMax</span>
+            <span class="ancre-score">
+                @ancre.Score / @ancre.ScoreMax
+                @if (ancre.Score > ancre.ScoreMax)
+                {
+                    <text>&nbsp;· dont points du choix prioritaire</text>
+                }
+            </span>
           </div>
           <div class="ancre-bar-track"><div class="ancre-bar-fill" style="width:@(Math.Clamp(ancre.PourcentagePosition, 0, 100))%;"></div></div>
           <p class="ancre-desc">@ancre.Description</p>
