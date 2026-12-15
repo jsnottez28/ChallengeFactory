@@ -80,7 +80,10 @@ public class EmargementServiceTests
         await using var dbContext = InMemoryDbContextFactory.Create();
         var (_, emargementService, visioService, cohorteId, gestionnaire, _) = await PreparerCohorteActiveAsync(dbContext);
 
-        var dateVisio = new DateTime(2026, 10, 1, 14, 0, 0, DateTimeKind.Utc);
+        // Date relative (pas de date en dur) : PlanifierAsync refuse toute date de plus
+        // d'un jour dans le passe (cf. VisioService.PlanifierAsync) - une date fixe finit
+        // toujours par expirer avec le temps qui passe.
+        var dateVisio = DateTime.UtcNow.AddDays(7);
         await visioService.PlanifierAsync(cohorteId, gestionnaire.Id, dateVisio, "https://meet.test.local/seance");
 
         var (success, errorMessage) = await emargementService.EnvoyerEmargementsEtapeCouranteAsync(cohorteId, _ => "https://test.local/emargement");
