@@ -142,6 +142,25 @@ public static class EmailTemplates
             </p>
             """);
 
+    // N'affiche jamais le mot de passe lui-meme (ne doit jamais transiter en clair par
+    // email) - transparence/securite pour l'utilisateur, le mot de passe est communique
+    // par l'administrateur par un autre canal (cf. UtilisateursController.DefinirMotDePasseTemporaire).
+    public static string MotDePasseModifieParAdmin(string nomUtilisateur) =>
+        BaseTemplate("Votre mot de passe a été modifié", $"""
+            <h2 style="color:#003189;font-size:20px;margin:0 0 16px;">
+                Votre mot de passe a été modifié
+            </h2>
+            <p style="color:#444444;font-size:15px;line-height:1.6;margin:0 0 24px;">
+                Bonjour <strong>{nomUtilisateur}</strong>,<br><br>
+                Un administrateur Challenges Factory a défini un nouveau mot de passe temporaire
+                pour votre compte, afin de vous aider à vous reconnecter. Il vous a été
+                communiqué directement.
+            </p>
+            <p style="color:#888888;font-size:13px;margin:16px 0 0;">
+                Si vous n'êtes pas à l'origine de cette demande, contactez-nous sans attendre.
+            </p>
+            """);
+
     public static string MessageContact(string nom, string email, string message)
     {
         var nomSecurise = System.Net.WebUtility.HtmlEncode(nom);

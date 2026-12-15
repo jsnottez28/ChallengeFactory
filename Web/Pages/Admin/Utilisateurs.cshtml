@@ -24,6 +24,18 @@
             </div>
         }
 
+        @if (!string.IsNullOrWhiteSpace(Model.MotDePasseTemporaire))
+        {
+            <div class="alert alert-warning" role="alert">
+                <strong>Mot de passe temporaire pour @Model.MotDePasseTemporaireEmail :</strong>
+                <code class="fs-5 ms-2">@Model.MotDePasseTemporaire</code>
+                <p class="mb-0 mt-2 small">
+                    À communiquer directement à l'utilisateur (téléphone, en personne…) — jamais par
+                    email. Ce mot de passe ne sera plus affiché après avoir quitté cette page.
+                </p>
+            </div>
+        }
+
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
                 <p class="text-muted mb-1">Administration</p>
@@ -137,6 +149,14 @@
                                                         </droit-visible>
                                                         <droit-visible code="TEST.CONSULTER">
                                                             <a asp-controller="Utilisateurs" asp-action="Tests" asp-route-userId="@user.Id" class="btn btn-sm btn-outline-secondary">Tests</a>
+                                                        </droit-visible>
+                                                        <droit-visible code="UTILISATEUR.MODIFIER">
+                                                            <form method="post" asp-controller="Utilisateurs" asp-action="ReinitialiserMotDePasse" asp-route-userId="@user.Id" class="d-inline" onsubmit="return confirm('Envoyer un email de réinitialisation du mot de passe à cet utilisateur ?');">
+                                                                <button type="submit" class="btn btn-sm btn-outline-secondary">Réinitialiser le mot de passe</button>
+                                                            </form>
+                                                            <form method="post" asp-controller="Utilisateurs" asp-action="DefinirMotDePasseTemporaire" asp-route-userId="@user.Id" class="d-inline" onsubmit="return confirm('Définir un mot de passe temporaire pour cet utilisateur ?');">
+                                                                <button type="submit" class="btn btn-sm btn-outline-secondary">Mot de passe temporaire</button>
+                                                            </form>
                                                         </droit-visible>
                                                     </div>
                                                 </td>

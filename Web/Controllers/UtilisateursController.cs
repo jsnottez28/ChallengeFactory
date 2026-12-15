@@ -1,7 +1,11 @@
+using System.Security.Cryptography;
+using System.Text;
 using Application.Common.Interfaces;
+using Infrastructure.ExternalServices.Email;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Web.Data;
 
@@ -17,7 +21,8 @@ public class UtilisateursController(
     IBigFiveService bigFiveService,
     IScheinService scheinService,
     IKilmannService kilmannService,
-    IDriversService driversService) : Controller
+    IDriversService driversService,
+    IEmailService emailService) : Controller
 {
     [HttpGet("{userId}/Roles")]
     [Authorize(Policy = "Droit:UTILISATEUR.CONSULTER")]
@@ -82,6 +87,112 @@ public class UtilisateursController(
 
         TempData["StatusMessage"] = "Roles de l'utilisateur mis a jour.";
         return RedirectToAction(nameof(Roles), new { userId });
+    }
+
+    // Reutilise exactement le mecanisme de Web/Areas/Identity/Pages/Account/ForgotPassword.cshtml.cs
+    // (meme token + meme template email), declenche par un admin depuis la liste des
+    // utilisateurs plutot que par l'utilisateur lui-meme (cas : utilisateur bloque qui a
+    // encore acces a sa boite mail).
+    [HttpPost("{userId}/ReinitialiserMotDePasse")]
+    [Authorize(Policy = "Droit:UTILISATEUR.MODIFIER")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ReinitialiserMotDePasse(string userId)
+    {
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null || string.IsNullOrWhiteSpace(user.Email))
+        {
+            TempData["StatusMessage"] = "Utilisateur introuvable ou sans adresse email.";
+            return RedirectToPage("/Admin/Utilisateurs");
+        }
+
+        var code = await userManager.GeneratePasswordResetTokenAsync(user);
+        code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
+        var callbackUrl = Url.Page("/Account/ResetPassword", pageHandler: null, values: new { area = "Identity", code }, protocol: Request.Scheme)
+            ?? "/Identity/Account/ResetPassword";
+
+        var nomUtilisateur = user.Prenom ?? user.Email;
+        var corpsEmail = EmailTemplates.ResetMotDePasse(nomUtilisateur, callbackUrl);
+        await emailService.EnvoyerAsync(user.Email, "Réinitialisation de votre mot de passe — Challenges Factory", corpsEmail);
+
+        TempData["StatusMessage"] = $"Email de réinitialisation envoyé à {user.Email}.";
+        return RedirectToPage("/Admin/Utilisateurs");
+    }
+
+    // Mot de passe temporaire genere cote serveur (jamais saisi en clair par l'admin) -
+    // pour aider un utilisateur bloque a se reconnecter sans dependre de sa boite mail
+    // (ex. au telephone). N'est JAMAIS envoye par email : affiche une seule fois a
+    // l'admin via TempData, a communiquer oralement. Un email de notification neutre
+    // (sans le mot de passe) est envoye a l'utilisateur pour transparence/securite.
+    [HttpPost("{userId}/DefinirMotDePasseTemporaire")]
+    [Authorize(Policy = "Droit:UTILISATEUR.MODIFIER")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DefinirMotDePasseTemporaire(string userId)
+    {
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            TempData["StatusMessage"] = "Utilisateur introuvable.";
+            return RedirectToPage("/Admin/Utilisateurs");
+        }
+
+        var motDePasseTemporaire = GenererMotDePasseTemporaire();
+        var token = await userManager.GeneratePasswordResetTokenAsync(user);
+        var resultat = await userManager.ResetPasswordAsync(user, token, motDePasseTemporaire);
+        if (!resultat.Succeeded)
+        {
+            TempData["StatusMessage"] = string.Join(" ", resultat.Errors.Select(e => e.Description));
+            return RedirectToPage("/Admin/Utilisateurs");
+        }
+
+        // Debloque aussi un compte verrouille suite a des tentatives de connexion
+        // echouees - sinon le nouveau mot de passe resterait inutilisable.
+        if (await userManager.IsLockedOutAsync(user))
+        {
+            await userManager.SetLockoutEndDateAsync(user, null);
+        }
+
+        if (!string.IsNullOrWhiteSpace(user.Email))
+        {
+            var nomUtilisateur = user.Prenom ?? user.Email;
+            await emailService.EnvoyerAsync(user.Email, "Votre mot de passe a été modifié — Challenges Factory", EmailTemplates.MotDePasseModifieParAdmin(nomUtilisateur));
+        }
+
+        TempData["MotDePasseTemporaire"] = motDePasseTemporaire;
+        TempData["MotDePasseTemporaireEmail"] = user.Email;
+        return RedirectToPage("/Admin/Utilisateurs");
+    }
+
+    private static string GenererMotDePasseTemporaire()
+    {
+        // Garantit les 4 categories exigees par la politique Identity par defaut
+        // (majuscule, minuscule, chiffre, caractere special), puis complete et melange -
+        // RandomNumberGenerator plutot que Random : c'est un secret d'authentification.
+        const string majuscules = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        const string minuscules = "abcdefghijkmnpqrstuvwxyz";
+        const string chiffres = "23456789";
+        const string speciaux = "!?#%*-_";
+        const string toutes = majuscules + minuscules + chiffres + speciaux;
+
+        var caracteres = new[]
+        {
+            majuscules[RandomNumberGenerator.GetInt32(majuscules.Length)],
+            minuscules[RandomNumberGenerator.GetInt32(minuscules.Length)],
+            chiffres[RandomNumberGenerator.GetInt32(chiffres.Length)],
+            speciaux[RandomNumberGenerator.GetInt32(speciaux.Length)],
+        }.ToList();
+
+        for (var i = caracteres.Count; i < 12; i++)
+        {
+            caracteres.Add(toutes[RandomNumberGenerator.GetInt32(toutes.Length)]);
+        }
+
+        for (var i = caracteres.Count - 1; i > 0; i--)
+        {
+            var j = RandomNumberGenerator.GetInt32(i + 1);
+            (caracteres[i], caracteres[j]) = (caracteres[j], caracteres[i]);
+        }
+
+        return new string(caracteres.ToArray());
     }
 
     [HttpGet("{userId}/Cartes")]

@@ -3,7 +3,9 @@
 @using Domain.Entities
 @{
     ViewData["Title"] = Model.Nom;
-    var membres = ViewData["Membres"] as List<CohorteMembreInfo> ?? [];
+    var tousLesMembres = ViewData["Membres"] as List<CohorteMembreInfo> ?? [];
+    var membres = tousLesMembres.Where(m => !m.EstRetire).ToList();
+    var membresRetires = tousLesMembres.Where(m => m.EstRetire).ToList();
     var historique = ViewData["Historique"] as List<CohorteEtapeValidationInfo> ?? [];
     var derniereEtape = Model.EtapeCourante >= Model.NombreEtapes;
     var emargements = ViewData["Emargements"] as List<EmargementMembreInfo> ?? [];
@@ -208,6 +210,17 @@
                                                             {
                                                                 <a asp-controller="Cohortes" asp-action="PersonnalisationMembre" asp-route-cohorteId="@Model.Id" asp-route-cohorteMembreId="@membre.Id" class="btn btn-sm btn-outline-secondary">Personnaliser le parcours</a>
                                                             }
+                                                            @if (Model.Statut != StatutCohorte.Terminee)
+                                                            {
+                                                                <details class="d-inline-block">
+                                                                    <summary class="btn btn-sm btn-outline-danger">Retirer</summary>
+                                                                    <form method="post" asp-controller="Cohortes" asp-action="RetirerMembre" asp-route-id="@Model.Id" asp-route-cohorteMembreId="@membre.Id" class="card card-body shadow-sm mt-2" style="width: 280px;">
+                                                                        <label class="form-label small mb-1">Commentaire d'abandon (obligatoire)</label>
+                                                                        <textarea name="commentaire" class="form-control form-control-sm mb-2" rows="2" required></textarea>
+                                                                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Confirmer le retrait de ce membre de la Cohorte ?');">Confirmer le retrait</button>
+                                                                    </form>
+                                                                </details>
+                                                            }
                                                         </droit-visible>
                                                     </div>
                                                 </td>
@@ -216,6 +229,39 @@
                                     </tbody>
                                 </table>
                             </div>
+                        }
+
+                        @if (membresRetires.Count > 0)
+                        {
+                            <droit-visible code="COHORTE.MODIFIER">
+                                <h3 class="h6 mt-4 mb-2 text-muted">Membres retirés (@membresRetires.Count)</h3>
+                                <div class="table-responsive">
+                                    <table class="table table-sm align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th scope="col">Membre</th>
+                                                <th scope="col">Retiré le</th>
+                                                <th scope="col">Par</th>
+                                                <th scope="col">Commentaire</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var membre in membresRetires)
+                                            {
+                                                <tr class="text-muted">
+                                                    <td>
+                                                        @membre.NomComplet
+                                                        <span class="d-block text-muted small">@membre.Email</span>
+                                                    </td>
+                                                    <td>@membre.DateRetrait?.ToLocalTime().ToString("dd/MM/yyyy")</td>
+                                                    <td>@(membre.RetireParNomComplet ?? "-")</td>
+                                                    <td>@membre.CommentaireRetrait</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </droit-visible>
                         }
                     </div>
                 </div>

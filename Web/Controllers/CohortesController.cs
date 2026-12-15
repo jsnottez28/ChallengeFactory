@@ -223,6 +223,22 @@ public class CohortesController(
         return RedirectToAction(nameof(Details), new { id });
     }
 
+    [HttpPost("{id:int}/Membres/{cohorteMembreId:int}/Retirer")]
+    [Authorize(Policy = "Droit:COHORTE.MODIFIER")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RetirerMembre(int id, int cohorteMembreId, string commentaire)
+    {
+        var gestionnaireId = userManager.GetUserId(User);
+        if (gestionnaireId is null)
+        {
+            return Forbid();
+        }
+
+        var (success, errorMessage) = await cohorteService.RetirerMembreAsync(cohorteMembreId, commentaire, gestionnaireId);
+        TempData["StatusMessage"] = success ? "Membre retiré de la Cohorte." : errorMessage;
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
     [HttpGet("{id:int}/Membres/Importer")]
     [Authorize(Policy = "Droit:COHORTE.MODIFIER")]
     public async Task<IActionResult> ImporterMembres(int id)

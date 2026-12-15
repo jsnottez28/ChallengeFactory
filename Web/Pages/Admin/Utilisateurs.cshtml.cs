@@ -23,6 +23,14 @@ public class UtilisateursModel(
     [TempData]
     public string? StatusMessage { get; set; }
 
+    // Affiche par Web/Controllers/UtilisateursController.cs (DefinirMotDePasseTemporaire)
+    // - une seule fois (TempData), jamais persiste ni renvoye par email.
+    [TempData]
+    public string? MotDePasseTemporaire { get; set; }
+
+    [TempData]
+    public string? MotDePasseTemporaireEmail { get; set; }
+
     public async Task<IActionResult> OnGetAsync()
     {
         var authResult = await authorizationService.AuthorizeAsync(User, "Droit:UTILISATEUR.CONSULTER");

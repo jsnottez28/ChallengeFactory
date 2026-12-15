@@ -75,10 +75,14 @@ public sealed class CohorteService(
         }
     }
 
+    // Renvoie les membres actifs ET retires (necessaire pour l'historique "Membres
+    // retires" cote fiche Cohorte, cf. CohorteMembreInfo.EstRetire) - c'est a l'appelant
+    // de les separer a l'affichage, jamais de les exposer cote espace apprenant.
     public async Task<List<CohorteMembreInfo>> GetMembresAsync(int id)
     {
         var membres = await dbContext.CohorteMembres
             .Include(m => m.Utilisateur)
+            .Include(m => m.RetirePar)
             .Where(m => m.CohorteId == id)
             .OrderByDescending(m => m.DateAjout)
             .ToListAsync();
@@ -92,7 +96,44 @@ public sealed class CohorteService(
             MethodeAjout = m.MethodeAjout,
             DateAjout = m.DateAjout,
             StatutAcces = m.Utilisateur.Statut,
+            DateRetrait = m.DateRetrait,
+            CommentaireRetrait = m.CommentaireRetrait,
+            RetireParNomComplet = m.RetirePar is not null ? NomComplet(m.RetirePar) : null,
         }).ToList();
+    }
+
+    public async Task<(bool Success, string? ErrorMessage)> RetirerMembreAsync(int cohorteMembreId, string commentaire, string gestionnaireId)
+    {
+        if (string.IsNullOrWhiteSpace(commentaire))
+        {
+            return (false, "Un commentaire d'abandon est obligatoire pour retirer un membre.");
+        }
+
+        var membre = await dbContext.CohorteMembres
+            .Include(m => m.Cohorte)
+            .FirstOrDefaultAsync(m => m.Id == cohorteMembreId);
+
+        if (membre is null)
+        {
+            return (false, "Membre introuvable.");
+        }
+
+        if (membre.Cohorte.Statut == StatutCohorte.Terminee)
+        {
+            return (false, "Cette Cohorte est terminée : impossible d'en retirer un membre.");
+        }
+
+        if (membre.DateRetrait is not null)
+        {
+            return (false, "Ce membre a déjà été retiré de cette Cohorte.");
+        }
+
+        membre.DateRetrait = DateTime.UtcNow;
+        membre.CommentaireRetrait = commentaire.Trim();
+        membre.RetireParId = gestionnaireId;
+        await dbContext.SaveChangesAsync();
+
+        return (true, null);
     }
 
     public async Task<List<CohorteEtapeValidationInfo>> GetHistoriqueValidationsAsync(int id)
@@ -170,18 +211,26 @@ public sealed class CohorteService(
             return (false, "Utilisateur introuvable.");
         }
 
-        if (await dbContext.CohorteMembres.AnyAsync(m => m.CohorteId == cohorteId && m.UtilisateurId == utilisateurId))
+        if (await dbContext.CohorteMembres.AnyAsync(m => m.CohorteId == cohorteId && m.UtilisateurId == utilisateurId && m.DateRetrait == null))
         {
             return (false, "Cet utilisateur est déjà membre de cette Cohorte.");
         }
 
-        dbContext.CohorteMembres.Add(new CohorteMembre
+        var membreRetire = await TrouverMembreRetireAsync(cohorteId, utilisateurId);
+        if (membreRetire is not null)
         {
-            CohorteId = cohorteId,
-            UtilisateurId = utilisateurId,
-            MethodeAjout = MethodeAjoutMembre.Manuel,
-            DateAjout = DateTime.UtcNow,
-        });
+            ReactiverMembre(membreRetire, MethodeAjoutMembre.Manuel);
+        }
+        else
+        {
+            dbContext.CohorteMembres.Add(new CohorteMembre
+            {
+                CohorteId = cohorteId,
+                UtilisateurId = utilisateurId,
+                MethodeAjout = MethodeAjoutMembre.Manuel,
+                DateAjout = DateTime.UtcNow,
+            });
+        }
         await dbContext.SaveChangesAsync();
 
         await RattraperCartesMembreAsync(cohorte, utilisateurId, utilisateurId);
@@ -255,19 +304,27 @@ public sealed class CohorteService(
                     rapport.ComptesExistantsRattaches++;
                 }
 
-                if (await dbContext.CohorteMembres.AnyAsync(m => m.CohorteId == cohorteId && m.UtilisateurId == utilisateur.Id))
+                if (await dbContext.CohorteMembres.AnyAsync(m => m.CohorteId == cohorteId && m.UtilisateurId == utilisateur.Id && m.DateRetrait == null))
                 {
                     rapport.DejaMembres++;
                     continue;
                 }
 
-                dbContext.CohorteMembres.Add(new CohorteMembre
+                var membreRetireImport = await TrouverMembreRetireAsync(cohorteId, utilisateur.Id);
+                if (membreRetireImport is not null)
                 {
-                    CohorteId = cohorteId,
-                    UtilisateurId = utilisateur.Id,
-                    MethodeAjout = MethodeAjoutMembre.Import,
-                    DateAjout = DateTime.UtcNow,
-                });
+                    ReactiverMembre(membreRetireImport, MethodeAjoutMembre.Import);
+                }
+                else
+                {
+                    dbContext.CohorteMembres.Add(new CohorteMembre
+                    {
+                        CohorteId = cohorteId,
+                        UtilisateurId = utilisateur.Id,
+                        MethodeAjout = MethodeAjoutMembre.Import,
+                        DateAjout = DateTime.UtcNow,
+                    });
+                }
                 await dbContext.SaveChangesAsync();
 
                 await RattraperCartesMembreAsync(cohorte, utilisateur.Id, gestionnaireId);
@@ -300,18 +357,26 @@ public sealed class CohorteService(
             return (false, erreur);
         }
 
-        if (await dbContext.CohorteMembres.AnyAsync(m => m.CohorteId == cohorteId && m.UtilisateurId == utilisateurId))
+        if (await dbContext.CohorteMembres.AnyAsync(m => m.CohorteId == cohorteId && m.UtilisateurId == utilisateurId && m.DateRetrait == null))
         {
             return (true, null);
         }
 
-        dbContext.CohorteMembres.Add(new CohorteMembre
+        var membreRetireAuto = await TrouverMembreRetireAsync(cohorteId, utilisateurId);
+        if (membreRetireAuto is not null)
         {
-            CohorteId = cohorteId,
-            UtilisateurId = utilisateurId,
-            MethodeAjout = MethodeAjoutMembre.AutoInscription,
-            DateAjout = DateTime.UtcNow,
-        });
+            ReactiverMembre(membreRetireAuto, MethodeAjoutMembre.AutoInscription);
+        }
+        else
+        {
+            dbContext.CohorteMembres.Add(new CohorteMembre
+            {
+                CohorteId = cohorteId,
+                UtilisateurId = utilisateurId,
+                MethodeAjout = MethodeAjoutMembre.AutoInscription,
+                DateAjout = DateTime.UtcNow,
+            });
+        }
         await dbContext.SaveChangesAsync();
 
         return (true, null);
@@ -452,7 +517,7 @@ public sealed class CohorteService(
         }
 
         var membres = await dbContext.CohorteMembres
-            .Where(m => m.UtilisateurId == utilisateurId && m.Cohorte.Statut == StatutCohorte.Active)
+            .Where(m => m.UtilisateurId == utilisateurId && m.DateRetrait == null && m.Cohorte.Statut == StatutCohorte.Active)
             .Include(m => m.Cohorte)
                 .ThenInclude(c => c.Challenge)
             .ToListAsync();
@@ -803,18 +868,26 @@ public sealed class CohorteService(
             await dbContext.SaveChangesAsync();
         }
 
-        if (await dbContext.CohorteMembres.AnyAsync(m => m.CohorteId == cohorteProposee.Id && m.UtilisateurId == utilisateurId))
+        if (await dbContext.CohorteMembres.AnyAsync(m => m.CohorteId == cohorteProposee.Id && m.UtilisateurId == utilisateurId && m.DateRetrait == null))
         {
             return (true, null, cohorteProposee.Id);
         }
 
-        dbContext.CohorteMembres.Add(new CohorteMembre
+        var membreRetireEmbarquement = await TrouverMembreRetireAsync(cohorteProposee.Id, utilisateurId);
+        if (membreRetireEmbarquement is not null)
         {
-            CohorteId = cohorteProposee.Id,
-            UtilisateurId = utilisateurId,
-            MethodeAjout = MethodeAjoutMembre.AutoInscription,
-            DateAjout = DateTime.UtcNow,
-        });
+            ReactiverMembre(membreRetireEmbarquement, MethodeAjoutMembre.AutoInscription);
+        }
+        else
+        {
+            dbContext.CohorteMembres.Add(new CohorteMembre
+            {
+                CohorteId = cohorteProposee.Id,
+                UtilisateurId = utilisateurId,
+                MethodeAjout = MethodeAjoutMembre.AutoInscription,
+                DateAjout = DateTime.UtcNow,
+            });
+        }
         await dbContext.SaveChangesAsync();
 
         return (true, null, cohorteProposee.Id);
@@ -834,7 +907,7 @@ public sealed class CohorteService(
             CohorteId = c.Id,
             ChallengeId = c.ChallengeId,
             ChallengeTitre = c.Challenge.Titre,
-            NombreDemandeurs = c.Membres.Count,
+            NombreDemandeurs = c.Membres.Count(m => m.DateRetrait == null),
             DateCreation = c.CreeLe,
         }).ToList();
     }
@@ -867,7 +940,7 @@ public sealed class CohorteService(
         await dbContext.SaveChangesAsync();
 
         var (sujet, corps) = ChallengeEmailTemplates.EmbarquementValide(cohorte.Challenge.Titre, cohorte.Nom, dateLancement, lienFormations);
-        foreach (var membre in cohorte.Membres)
+        foreach (var membre in cohorte.Membres.Where(m => m.DateRetrait == null))
         {
             await notificationService.CreerAsync(membre.UtilisateurId, TypeNotification.DemandeEmbarquementValidee,
                 ReferenceTypeNotification.Cohorte, cohorte.Id,
@@ -899,7 +972,7 @@ public sealed class CohorteService(
             return (false, "Seule une demande d'embarquement en attente peut être refusée.");
         }
 
-        var demandeurIds = cohorte.Membres.Select(m => m.UtilisateurId).ToList();
+        var demandeurIds = cohorte.Membres.Where(m => m.DateRetrait == null).Select(m => m.UtilisateurId).ToList();
         var challengeTitre = cohorte.Challenge.Titre;
 
         // Aucune trace utile a garder : une Cohorte Proposee n'a jamais eu de carte
@@ -927,6 +1000,25 @@ public sealed class CohorteService(
             StatutCohorte.Proposee => "Cette Cohorte est encore à l'état de demande, en attente de validation : impossible d'y ajouter des membres directement.",
             _ => null,
         };
+    }
+
+    // L'index unique CohorteId+UtilisateurId (cf. ApplicationDbContext) interdit une 2e
+    // ligne CohorteMembre pour le meme couple : un membre precedemment retire
+    // (RetirerMembreAsync) qui revient doit donc reactiver sa ligne existante plutot
+    // qu'en creer une nouvelle. Les 4 points d'ajout de membre (manuel, import,
+    // auto-inscription, demande d'embarquement) appellent ce helper avant tout
+    // dbContext.CohorteMembres.Add(...).
+    private async Task<CohorteMembre?> TrouverMembreRetireAsync(int cohorteId, string utilisateurId) =>
+        await dbContext.CohorteMembres.FirstOrDefaultAsync(m =>
+            m.CohorteId == cohorteId && m.UtilisateurId == utilisateurId && m.DateRetrait != null);
+
+    private static void ReactiverMembre(CohorteMembre membre, MethodeAjoutMembre methodeAjout)
+    {
+        membre.DateRetrait = null;
+        membre.CommentaireRetrait = null;
+        membre.RetireParId = null;
+        membre.DateAjout = DateTime.UtcNow;
+        membre.MethodeAjout = methodeAjout;
     }
 
     // Vrai si l'etape n'a aucune carte attribuee (rien a emarger), ou si chaque carte
@@ -993,7 +1085,7 @@ public sealed class CohorteService(
             return false;
         }
 
-        var membreIds = await dbContext.CohorteMembres.Where(m => m.CohorteId == cohorteId).Select(m => m.UtilisateurId).ToListAsync();
+        var membreIds = await dbContext.CohorteMembres.Where(m => m.CohorteId == cohorteId && m.DateRetrait == null).Select(m => m.UtilisateurId).ToListAsync();
         if (membreIds.Count == 0)
         {
             return true;
@@ -1023,7 +1115,7 @@ public sealed class CohorteService(
         }
 
         var membreIds = utilisateurIdsCibles
-            ?? await dbContext.CohorteMembres.Where(m => m.CohorteId == cohorte.Id).Select(m => m.UtilisateurId).ToListAsync();
+            ?? await dbContext.CohorteMembres.Where(m => m.CohorteId == cohorte.Id && m.DateRetrait == null).Select(m => m.UtilisateurId).ToListAsync();
 
         if (membreIds.Count == 0)
         {
@@ -1161,7 +1253,7 @@ public sealed class CohorteService(
     private async Task EnvoyerATousLesMembresAsync(int cohorteId, string sujet, string corpsHtml)
     {
         var emails = await dbContext.CohorteMembres
-            .Where(m => m.CohorteId == cohorteId)
+            .Where(m => m.CohorteId == cohorteId && m.DateRetrait == null)
             .Select(m => m.Utilisateur.Email)
             .Where(email => email != null)
             .ToListAsync();
@@ -1206,7 +1298,7 @@ public sealed class CohorteService(
         EtapeCourante = c.EtapeCourante,
         NombreEtapes = c.Challenge.NombreEtapes,
         Statut = c.Statut,
-        NombreMembres = c.Membres.Count,
+        NombreMembres = c.Membres.Count(m => m.DateRetrait == null),
         OrganisationId = c.OrganisationId,
         OrganisationNom = c.Organisation?.RaisonSociale,
         Format = c.Challenge.Format,

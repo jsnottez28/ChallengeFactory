@@ -727,4 +727,140 @@ public class CohorteServiceTests
 
         Assert.Null(liste);
     }
+
+    // ---- Retrait d'un membre de la Cohorte (abandon) ----
+
+    [Fact]
+    public async Task RetirerMembreAsync_RetireLeMembreDeLaListeActiveEtDecrementeNombreMembres()
+    {
+        await using var dbContext = InMemoryDbContextFactory.Create();
+        var cohorteService = CreerCohorteService(dbContext);
+
+        var (challenge, _, _) = await PreparerChallengePublieAsync(dbContext);
+        var gestionnaire = new ApplicationUser { UserName = "coach@test.local", Email = "coach@test.local" };
+        var apprenant = new ApplicationUser { UserName = "apprenant@test.local", Email = "apprenant@test.local" };
+        dbContext.Users.AddRange(gestionnaire, apprenant);
+        await dbContext.SaveChangesAsync();
+
+        var (_, _, cohorteId) = await cohorteService.CreateAsync(new CohorteInput { ChallengeId = challenge.Id, Nom = "Cohorte Test" });
+        await cohorteService.AjouterMembreManuelAsync(cohorteId!.Value, apprenant.Id);
+        var membre = await dbContext.CohorteMembres.SingleAsync(m => m.CohorteId == cohorteId.Value && m.UtilisateurId == apprenant.Id);
+
+        var (success, errorMessage) = await cohorteService.RetirerMembreAsync(membre.Id, "A quitté l'entreprise.", gestionnaire.Id);
+        Assert.True(success, errorMessage);
+
+        var resume = await cohorteService.GetResumeAsync(cohorteId.Value);
+        Assert.Equal(0, resume!.NombreMembres);
+
+        var tousLesMembres = await cohorteService.GetMembresAsync(cohorteId.Value);
+        var membreInfo = Assert.Single(tousLesMembres);
+        Assert.True(membreInfo.EstRetire);
+        Assert.Equal("A quitté l'entreprise.", membreInfo.CommentaireRetrait);
+        Assert.NotNull(membreInfo.DateRetrait);
+    }
+
+    [Fact]
+    public async Task RetirerMembreAsync_LeMembreRetireNeVoitPlusSonParcoursEnCours()
+    {
+        await using var dbContext = InMemoryDbContextFactory.Create();
+        var cohorteService = CreerCohorteService(dbContext);
+
+        var (challenge, _, _) = await PreparerChallengePublieAsync(dbContext);
+        var gestionnaire = new ApplicationUser { UserName = "coach@test.local", Email = "coach@test.local" };
+        var apprenant = new ApplicationUser { UserName = "apprenant@test.local", Email = "apprenant@test.local" };
+        dbContext.Users.AddRange(gestionnaire, apprenant);
+        await dbContext.SaveChangesAsync();
+
+        var (_, _, cohorteId) = await cohorteService.CreateAsync(new CohorteInput { ChallengeId = challenge.Id, Nom = "Cohorte Test" });
+        await cohorteService.AjouterMembreManuelAsync(cohorteId!.Value, apprenant.Id);
+        await cohorteService.LancerAsync(cohorteId.Value, gestionnaire.Id, "https://test.local/parcours", "https://test.local/mi-parcours");
+
+        var parcoursAvant = await cohorteService.GetMesParcoursEnCoursAsync(apprenant.Id);
+        Assert.Single(parcoursAvant);
+
+        var membre = await dbContext.CohorteMembres.SingleAsync(m => m.CohorteId == cohorteId.Value && m.UtilisateurId == apprenant.Id);
+        await cohorteService.RetirerMembreAsync(membre.Id, "Abandon du parcours.", gestionnaire.Id);
+
+        var parcoursApres = await cohorteService.GetMesParcoursEnCoursAsync(apprenant.Id);
+        Assert.Empty(parcoursApres);
+    }
+
+    [Fact]
+    public async Task RetirerMembreAsync_Echoue_SiLeCommentaireEstVide()
+    {
+        await using var dbContext = InMemoryDbContextFactory.Create();
+        var cohorteService = CreerCohorteService(dbContext);
+
+        var (challenge, _, _) = await PreparerChallengePublieAsync(dbContext);
+        var gestionnaire = new ApplicationUser { UserName = "coach@test.local", Email = "coach@test.local" };
+        var apprenant = new ApplicationUser { UserName = "apprenant@test.local", Email = "apprenant@test.local" };
+        dbContext.Users.AddRange(gestionnaire, apprenant);
+        await dbContext.SaveChangesAsync();
+
+        var (_, _, cohorteId) = await cohorteService.CreateAsync(new CohorteInput { ChallengeId = challenge.Id, Nom = "Cohorte Test" });
+        await cohorteService.AjouterMembreManuelAsync(cohorteId!.Value, apprenant.Id);
+        var membre = await dbContext.CohorteMembres.SingleAsync(m => m.CohorteId == cohorteId.Value && m.UtilisateurId == apprenant.Id);
+
+        var (success, errorMessage) = await cohorteService.RetirerMembreAsync(membre.Id, "   ", gestionnaire.Id);
+
+        Assert.False(success);
+        Assert.NotNull(errorMessage);
+    }
+
+    [Fact]
+    public async Task RetirerMembreAsync_Echoue_SiLaCohorteEstTerminee()
+    {
+        await using var dbContext = InMemoryDbContextFactory.Create();
+        var cohorteService = CreerCohorteService(dbContext);
+
+        var (challenge, _, _) = await PreparerChallengePublieAsync(dbContext);
+        var gestionnaire = new ApplicationUser { UserName = "coach@test.local", Email = "coach@test.local" };
+        var apprenant = new ApplicationUser { UserName = "apprenant@test.local", Email = "apprenant@test.local" };
+        dbContext.Users.AddRange(gestionnaire, apprenant);
+        await dbContext.SaveChangesAsync();
+
+        var (_, _, cohorteId) = await cohorteService.CreateAsync(new CohorteInput { ChallengeId = challenge.Id, Nom = "Cohorte Test" });
+        await cohorteService.AjouterMembreManuelAsync(cohorteId!.Value, apprenant.Id);
+        var membre = await dbContext.CohorteMembres.SingleAsync(m => m.CohorteId == cohorteId.Value && m.UtilisateurId == apprenant.Id);
+
+        var cohorte = await dbContext.Cohortes.SingleAsync(c => c.Id == cohorteId.Value);
+        cohorte.Statut = StatutCohorte.Terminee;
+        await dbContext.SaveChangesAsync();
+
+        var (success, errorMessage) = await cohorteService.RetirerMembreAsync(membre.Id, "Abandon tardif.", gestionnaire.Id);
+
+        Assert.False(success);
+        Assert.NotNull(errorMessage);
+    }
+
+    [Fact]
+    public async Task AjouterMembreManuelAsync_ReactiveUnMembrePrecedemmentRetire_AuLieuDeDoublonner()
+    {
+        await using var dbContext = InMemoryDbContextFactory.Create();
+        var cohorteService = CreerCohorteService(dbContext);
+
+        var (challenge, _, _) = await PreparerChallengePublieAsync(dbContext);
+        var gestionnaire = new ApplicationUser { UserName = "coach@test.local", Email = "coach@test.local" };
+        var apprenant = new ApplicationUser { UserName = "apprenant@test.local", Email = "apprenant@test.local" };
+        dbContext.Users.AddRange(gestionnaire, apprenant);
+        await dbContext.SaveChangesAsync();
+
+        var (_, _, cohorteId) = await cohorteService.CreateAsync(new CohorteInput { ChallengeId = challenge.Id, Nom = "Cohorte Test" });
+        await cohorteService.AjouterMembreManuelAsync(cohorteId!.Value, apprenant.Id);
+        var membre = await dbContext.CohorteMembres.SingleAsync(m => m.CohorteId == cohorteId.Value && m.UtilisateurId == apprenant.Id);
+        await cohorteService.RetirerMembreAsync(membre.Id, "Parti puis revenu.", gestionnaire.Id);
+
+        var (success, errorMessage) = await cohorteService.AjouterMembreManuelAsync(cohorteId.Value, apprenant.Id);
+        Assert.True(success, errorMessage);
+
+        // Une seule ligne CohorteMembre pour ce couple (Cohorte, Utilisateur) - l'index
+        // unique interdit une 2e ligne, la reactivation doit reutiliser l'existante.
+        var lignes = await dbContext.CohorteMembres.Where(m => m.CohorteId == cohorteId.Value && m.UtilisateurId == apprenant.Id).ToListAsync();
+        var ligne = Assert.Single(lignes);
+        Assert.Null(ligne.DateRetrait);
+        Assert.Null(ligne.CommentaireRetrait);
+
+        var resume = await cohorteService.GetResumeAsync(cohorteId.Value);
+        Assert.Equal(1, resume!.NombreMembres);
+    }
 }

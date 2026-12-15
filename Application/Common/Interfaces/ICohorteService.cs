@@ -58,6 +58,15 @@ public sealed class CohorteMembreInfo
     public MethodeAjoutMembre MethodeAjout { get; set; }
     public DateTime DateAjout { get; set; }
     public StatutUtilisateur StatutAcces { get; set; }
+
+    // Retrait de cette Cohorte uniquement (cf. CohorteMembre.DateRetrait) - n'affecte
+    // jamais StatutAcces/le compte ApplicationUser. GetMembresAsync renvoie les membres
+    // actifs ET retires (c'est a l'appelant de les separer a l'affichage, pour garder
+    // l'historique visible cote administration).
+    public bool EstRetire => DateRetrait.HasValue;
+    public DateTime? DateRetrait { get; set; }
+    public string? CommentaireRetrait { get; set; }
+    public string? RetireParNomComplet { get; set; }
 }
 
 public sealed class CohorteEtapeValidationInfo
@@ -168,6 +177,13 @@ public interface ICohorteService
     Task<(bool Success, string? ErrorMessage, int? CohorteId)> CreateAsync(CohorteInput input);
 
     Task<(bool Success, string? ErrorMessage)> AjouterMembreManuelAsync(int cohorteId, string utilisateurId);
+
+    // Retrait "doux" d'un membre de cette Cohorte uniquement (commentaire d'abandon
+    // obligatoire, trace qui a retire et quand - cf. CohorteMembre.DateRetrait). Ne
+    // touche jamais au compte ApplicationUser (reste Actif, garde l'acces a ses autres
+    // Cohortes/au catalogue individuel). Refuse si la Cohorte est Terminee ou si le
+    // membre est deja retire.
+    Task<(bool Success, string? ErrorMessage)> RetirerMembreAsync(int cohorteMembreId, string commentaire, string gestionnaireId);
 
     // Cree les comptes manquants (invitation par token, jamais de mot de passe en clair),
     // rattache directement les comptes deja existants. N'envoie jamais d'email de

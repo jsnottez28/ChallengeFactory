@@ -1246,17 +1246,28 @@ namespace Web.Migrations
                     b.Property<int>("CohorteId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CommentaireRetrait")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("DateAjout")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DateRetrait")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("MethodeAjout")
                         .HasColumnType("int");
+
+                    b.Property<string>("RetireParId")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("UtilisateurId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RetireParId");
 
                     b.HasIndex("UtilisateurId");
 
@@ -2897,6 +2908,10 @@ namespace Web.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Web.Data.ApplicationUser", "RetirePar")
+                        .WithMany()
+                        .HasForeignKey("RetireParId");
+
                     b.HasOne("Web.Data.ApplicationUser", "Utilisateur")
                         .WithMany()
                         .HasForeignKey("UtilisateurId")
@@ -2904,6 +2919,8 @@ namespace Web.Migrations
                         .IsRequired();
 
                     b.Navigation("Cohorte");
+
+                    b.Navigation("RetirePar");
 
                     b.Navigation("Utilisateur");
                 });
