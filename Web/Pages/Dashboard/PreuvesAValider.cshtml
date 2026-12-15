@@ -28,6 +28,10 @@
                 }
                 else
                 {
+                    <div class="mb-3">
+                        <label for="preuvesAValiderFilter" class="form-label visually-hidden">Filtrer les preuves</label>
+                        <input type="search" id="preuvesAValiderFilter" class="form-control" style="max-width: 320px;" placeholder="Filtrer par auteur ou étape..." data-filtre-liste="#preuvesAValiderTableBody" data-filtre-vide="#preuvesAValiderNoResults">
+                    </div>
                     <div class="table-responsive">
                         <table class="table align-middle mb-0">
                             <thead>
@@ -38,10 +42,10 @@
                                     <th scope="col" class="text-end">Action</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="preuvesAValiderTableBody">
                                 @foreach (var preuve in Model.Preuves)
                                 {
-                                    <tr>
+                                    <tr data-searchable>
                                         <td>@preuve.AuteurNomComplet</td>
                                         <td>@preuve.TitreEtape</td>
                                         <td>@preuve.DateDepot.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
@@ -50,6 +54,9 @@
                                         </td>
                                     </tr>
                                 }
+                                <tr id="preuvesAValiderNoResults" class="d-none">
+                                    <td colspan="4" class="text-muted text-center py-4">Aucun résultat pour cette recherche.</td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>

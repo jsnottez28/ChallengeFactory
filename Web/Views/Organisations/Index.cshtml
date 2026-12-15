@@ -42,7 +42,7 @@
                         {
                             <div class="mb-3">
                                 <label for="organisationFilter" class="form-label visually-hidden">Filtrer les organisations</label>
-                                <input type="search" id="organisationFilter" class="form-control" placeholder="Filtrer par nom, code adhérent ou ville...">
+                                <input type="search" id="organisationFilter" class="form-control" placeholder="Filtrer par nom, code adhérent ou ville..." data-filtre-liste="#organisationsTableBody" data-filtre-vide="#organisationsNoResults">
                             </div>
                         }
 
@@ -133,7 +133,3 @@
         </div>
     </div>
 </section>
-
-@section Scripts {
-    <script src="~/js/admin-organisations-list.js"></script>
-}

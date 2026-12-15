@@ -49,6 +49,10 @@
                 <p class="text-muted small mb-0">Vous pouvez préparer ou ajuster une étape à l'avance, même si ce membre ne l'a pas encore atteinte.</p>
             </div>
             <div class="card-body p-0">
+                <div class="p-4 pb-0">
+                    <label for="etapesFilter" class="form-label visually-hidden">Filtrer les étapes</label>
+                    <input type="search" id="etapesFilter" class="form-control" style="max-width: 320px;" placeholder="Filtrer par étape..." data-filtre-liste="#etapesTableBody" data-filtre-vide="#etapesNoResults">
+                </div>
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
                         <thead>
@@ -58,10 +62,10 @@
                                 <th scope="col" class="text-end">Actions</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="etapesTableBody">
                             @foreach (var etape in Model)
                             {
-                                <tr>
+                                <tr data-searchable>
                                     <td>
                                         Étape @etape.NumeroEtape — @etape.TitreEtape
                                         @if (etape.EstEtapeCourante)
@@ -93,6 +97,9 @@
                                     </td>
                                 </tr>
                             }
+                            <tr id="etapesNoResults" class="d-none">
+                                <td colspan="3" class="text-muted text-center py-4">Aucun résultat pour cette recherche.</td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>

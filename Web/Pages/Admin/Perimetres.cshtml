@@ -47,6 +47,11 @@
                         }
                         else
                         {
+                            <div class="mb-3">
+                                <label for="perimetresUsersFilter" class="form-label visually-hidden">Filtrer les utilisateurs</label>
+                                <input type="search" id="perimetresUsersFilter" class="form-control" placeholder="Filtrer par nom, email ou rôle..." data-filtre-liste="#perimetresUsersTableBody" data-filtre-vide="#perimetresUsersNoResults">
+                            </div>
+
                             <div class="table-responsive">
                                 <table class="table align-middle mb-0">
                                     <thead>
@@ -57,11 +62,11 @@
                                             <th scope="col" class="text-end">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="perimetresUsersTableBody">
                                         @foreach (var user in Model.Users)
                                         {
                                             var isSelected = Model.SelectedUser?.Id == user.Id;
-                                            <tr class="@(isSelected ? "table-light" : string.Empty)">
+                                            <tr data-searchable class="@(isSelected ? "table-light" : string.Empty)">
                                                 <td>
                                                     <span class="fw-semibold d-block">@user.DisplayName</span>
                                                     <span class="text-muted small">@user.Email</span>
@@ -84,6 +89,9 @@
                                                 </td>
                                             </tr>
                                         }
+                                        <tr id="perimetresUsersNoResults" class="d-none">
+                                            <td colspan="4" class="text-center text-muted py-4">Aucun utilisateur ne correspond a ce filtre.</td>
+                                        </tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -177,6 +185,11 @@
                                 }
                                 else
                                 {
+                                    <div class="mb-3">
+                                        <label for="perimetresOrganisationsFilter" class="form-label visually-hidden">Filtrer les organisations</label>
+                                        <input type="search" id="perimetresOrganisationsFilter" class="form-control" placeholder="Filtrer par organisation, code adhérent ou statut..." data-filtre-liste="#perimetresOrganisationsTableBody" data-filtre-vide="#perimetresOrganisationsNoResults">
+                                    </div>
+
                                     <div class="table-responsive">
                                         <table class="table align-middle mb-0">
                                             <thead>
@@ -187,10 +200,10 @@
                                                     <th scope="col">Statut</th>
                                                 </tr>
                                             </thead>
-                                            <tbody>
+                                            <tbody id="perimetresOrganisationsTableBody">
                                                 @foreach (var organisation in Model.Organisations)
                                                 {
-                                                    <tr>
+                                                    <tr data-searchable>
                                                         <td class="text-center">
                                                             <input class="form-check-input" type="checkbox" name="Input.SelectedOrganisationIds" value="@organisation.Id" checked="@organisation.IsSelected" />
                                                         </td>
@@ -208,6 +221,9 @@
                                                         </td>
                                                     </tr>
                                                 }
+                                                <tr id="perimetresOrganisationsNoResults" class="d-none">
+                                                    <td colspan="4" class="text-center text-muted py-4">Aucune organisation ne correspond a ce filtre.</td>
+                                                </tr>
                                             </tbody>
                                         </table>
                                     </div>

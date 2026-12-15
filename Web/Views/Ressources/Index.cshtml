@@ -36,6 +36,13 @@
                 <h2 class="h5 mb-3">Fonctions applicatives</h2>
                 <p class="text-muted mb-4">Une ressource represente une fonction applicative (ex: Formation, Commande) sur laquelle des droits peuvent etre definis.</p>
 
+                @if (Model.Count > 0)
+                {
+                    <div class="mb-3">
+                        <label for="ressourcesFilter" class="form-label visually-hidden">Filtrer les ressources</label>
+                        <input type="search" id="ressourcesFilter" class="form-control" style="max-width: 320px;" placeholder="Rechercher par code ou libellé..." data-filtre-liste="#ressourcesTableBody" data-filtre-vide="#ressourcesNoResults">
+                    </div>
+                }
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
                         <thead>
@@ -46,7 +53,7 @@
                                 <th scope="col" class="text-end">Actions</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="ressourcesTableBody">
                             @if (Model.Count == 0)
                             {
                                 <tr>
@@ -57,7 +64,7 @@
                             {
                                 @foreach (var ressource in Model)
                                 {
-                                    <tr>
+                                    <tr data-searchable>
                                         <td><code>@ressource.Code</code></td>
                                         <td class="fw-semibold">@ressource.Libelle</td>
                                         <td class="text-muted">@(ressource.Description ?? "-")</td>
@@ -75,6 +82,9 @@
                                         </td>
                                     </tr>
                                 }
+                                <tr id="ressourcesNoResults" class="d-none">
+                                    <td colspan="4" class="text-muted text-center py-4">Aucun résultat pour cette recherche.</td>
+                                </tr>
                             }
                         </tbody>
                     </table>

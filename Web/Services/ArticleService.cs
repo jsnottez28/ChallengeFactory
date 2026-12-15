@@ -20,11 +20,16 @@ public sealed partial class ArticleService(ApplicationDbContext dbContext) : IAr
         .DisableHtml()
         .Build();
 
-    public async Task<ArticleResultatRecherche> RechercherAdminAsync(int page, int taillePage)
+    public async Task<ArticleResultatRecherche> RechercherAdminAsync(int page, int taillePage, string? terme = null)
     {
         var requete = dbContext.Articles
             .OrderByDescending(a => a.DatePublication)
             .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(terme))
+        {
+            requete = requete.Where(a => a.Titre.Contains(terme));
+        }
 
         var total = await requete.CountAsync();
         var articles = await requete

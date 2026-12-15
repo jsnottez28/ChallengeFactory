@@ -42,7 +42,7 @@ public interface IArticleService
 {
     // ---- Back-office ----
 
-    Task<ArticleResultatRecherche> RechercherAdminAsync(int page, int taillePage);
+    Task<ArticleResultatRecherche> RechercherAdminAsync(int page, int taillePage, string? terme = null);
 
     Task<Article?> GetByIdAsync(int id);
 

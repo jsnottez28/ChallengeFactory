@@ -75,6 +75,10 @@
                 }
                 else
                 {
+                    <div class="mb-3">
+                        <label for="detailEtapesFilter" class="form-label visually-hidden">Filtrer les étapes</label>
+                        <input type="search" id="detailEtapesFilter" class="form-control" style="max-width: 320px;" placeholder="Filtrer par étape..." data-filtre-liste="#detailEtapesTableBody" data-filtre-vide="#detailEtapesNoResults">
+                    </div>
                     <div class="table-responsive">
                         <table class="table align-middle mb-0">
                             <thead>
@@ -85,16 +89,19 @@
                                     <th scope="col">Points Assiduité</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="detailEtapesTableBody">
                                 @foreach (var etape in Model.Resume.DetailParEtape)
                                 {
-                                    <tr>
+                                    <tr data-searchable>
                                         <td>Étape @etape.NumeroEtape — @etape.TitreEtape</td>
                                         <td>@etape.XPSavoir</td>
                                         <td>@etape.PointsKarma</td>
                                         <td>@etape.PointsAssiduite</td>
                                     </tr>
                                 }
+                                <tr id="detailEtapesNoResults" class="d-none">
+                                    <td colspan="4" class="text-muted text-center py-4">Aucun résultat pour cette recherche.</td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>

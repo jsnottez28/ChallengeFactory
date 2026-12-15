@@ -19,11 +19,16 @@ public sealed partial class RapportService(ApplicationDbContext dbContext) : IRa
         .DisableHtml()
         .Build();
 
-    public async Task<RapportResultatRecherche> RechercherAdminAsync(int page, int taillePage)
+    public async Task<RapportResultatRecherche> RechercherAdminAsync(int page, int taillePage, string? terme = null)
     {
         var requete = dbContext.Rapports
             .OrderByDescending(r => r.DatePublication)
             .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(terme))
+        {
+            requete = requete.Where(r => r.Titre.Contains(terme));
+        }
 
         var total = await requete.CountAsync();
         var rapports = await requete

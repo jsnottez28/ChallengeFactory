@@ -36,6 +36,13 @@
                 <h2 class="h5 mb-3">Actions disponibles</h2>
                 <p class="text-muted mb-4">Un type d'action represente une operation possible (ex: Consulter, Creer, Valider) applicable a une ressource.</p>
 
+                @if (Model.Count > 0)
+                {
+                    <div class="mb-3">
+                        <label for="typesActionFilter" class="form-label visually-hidden">Filtrer les types d'action</label>
+                        <input type="search" id="typesActionFilter" class="form-control" style="max-width: 320px;" placeholder="Rechercher par code ou libellé..." data-filtre-liste="#typesActionTableBody" data-filtre-vide="#typesActionNoResults">
+                    </div>
+                }
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
                         <thead>
@@ -46,7 +53,7 @@
                                 <th scope="col" class="text-end">Actions</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="typesActionTableBody">
                             @if (Model.Count == 0)
                             {
                                 <tr>
@@ -57,7 +64,7 @@
                             {
                                 @foreach (var typeAction in Model)
                                 {
-                                    <tr>
+                                    <tr data-searchable>
                                         <td><code>@typeAction.Code</code></td>
                                         <td class="fw-semibold">@typeAction.Libelle</td>
                                         <td class="text-muted">@(typeAction.Description ?? "-")</td>
@@ -75,6 +82,9 @@
                                         </td>
                                     </tr>
                                 }
+                                <tr id="typesActionNoResults" class="d-none">
+                                    <td colspan="4" class="text-muted text-center py-4">Aucun résultat pour cette recherche.</td>
+                                </tr>
                             }
                         </tbody>
                     </table>

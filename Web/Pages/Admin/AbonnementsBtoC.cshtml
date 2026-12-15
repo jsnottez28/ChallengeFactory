@@ -32,6 +32,14 @@
 
         <div class="card border-0 shadow-sm">
             <div class="card-body p-4">
+                @if (Model.Users.Count > 0)
+                {
+                    <div class="mb-3">
+                        <label for="abonnementsBtoCFilter" class="form-label visually-hidden">Filtrer les abonnements</label>
+                        <input type="search" id="abonnementsBtoCFilter" class="form-control" placeholder="Filtrer par nom, email ou statut..." data-filtre-liste="#abonnementsBtoCTableBody" data-filtre-vide="#abonnementsBtoCNoResults">
+                    </div>
+                }
+
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
                         <thead>
@@ -42,7 +50,7 @@
                                 <th scope="col" class="text-end">Actions</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="abonnementsBtoCTableBody">
                             @if (Model.Users.Count == 0)
                             {
                                 <tr>
@@ -53,7 +61,7 @@
                             {
                                 @foreach (var user in Model.Users)
                                 {
-                                    <tr class="@(user.Id == Model.UtilisateurId ? "table-primary" : "")">
+                                    <tr data-searchable class="@(user.Id == Model.UtilisateurId ? "table-primary" : "")">
                                         <td class="fw-semibold">@user.DisplayName</td>
                                         <td>@user.Email</td>
                                         <td>
@@ -90,6 +98,9 @@
                                         </td>
                                     </tr>
                                 }
+                                <tr id="abonnementsBtoCNoResults" class="d-none">
+                                    <td colspan="4" class="text-muted text-center py-4">Aucun compte ne correspond a ce filtre.</td>
+                                </tr>
                             }
                         </tbody>
                     </table>

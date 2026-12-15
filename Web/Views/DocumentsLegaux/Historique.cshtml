@@ -29,6 +29,13 @@
 
         <div class="card border-0 shadow-sm">
             <div class="card-body p-4">
+                @if (Model.Count > 0)
+                {
+                    <div class="mb-3">
+                        <label for="documentsFilter" class="form-label visually-hidden">Filtrer les versions</label>
+                        <input type="search" id="documentsFilter" class="form-control" style="max-width: 320px;" placeholder="Filtrer par version..." data-filtre-liste="#documentsTableBody" data-filtre-vide="#documentsNoResults">
+                    </div>
+                }
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
                         <thead>
@@ -39,7 +46,7 @@
                                 <th scope="col">Créée le</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="documentsTableBody">
                             @if (Model.Count == 0)
                             {
                                 <tr>
@@ -50,7 +57,7 @@
                             {
                                 @foreach (var document in Model)
                                 {
-                                    <tr>
+                                    <tr data-searchable>
                                         <td><code>@document.Version</code></td>
                                         <td>@document.DateEffective.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                                         <td>
@@ -66,6 +73,9 @@
                                         <td class="text-muted">@document.CreeLe.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
                                     </tr>
                                 }
+                                <tr id="documentsNoResults" class="d-none">
+                                    <td colspan="4" class="text-muted text-center py-4">Aucun résultat pour cette recherche.</td>
+                                </tr>
                             }
                         </tbody>
                     </table>

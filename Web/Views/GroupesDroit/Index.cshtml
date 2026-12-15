@@ -36,6 +36,13 @@
                 <h2 class="h5 mb-3">Catalogue des groupes</h2>
                 <p class="text-muted mb-4">Un groupe rassemble plusieurs droits pour pouvoir les attribuer d'un coup a un role depuis l'ecran Permissions.</p>
 
+                @if (Model.Count > 0)
+                {
+                    <div class="mb-3">
+                        <label for="groupesFilter" class="form-label visually-hidden">Filtrer les groupes</label>
+                        <input type="search" id="groupesFilter" class="form-control" style="max-width: 320px;" placeholder="Filtrer par code, libellé..." data-filtre-liste="#groupesTableBody" data-filtre-vide="#groupesNoResults">
+                    </div>
+                }
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
                         <thead>
@@ -47,7 +54,7 @@
                                 <th scope="col" class="text-end">Actions</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="groupesTableBody">
                             @if (Model.Count == 0)
                             {
                                 <tr>
@@ -58,7 +65,7 @@
                             {
                                 @foreach (var groupe in Model)
                                 {
-                                    <tr>
+                                    <tr data-searchable>
                                         <td><code>@groupe.Code</code></td>
                                         <td class="fw-semibold">@groupe.Libelle</td>
                                         <td class="text-muted">@(groupe.Description ?? "-")</td>
@@ -77,6 +84,9 @@
                                         </td>
                                     </tr>
                                 }
+                                <tr id="groupesNoResults" class="d-none">
+                                    <td colspan="5" class="text-muted text-center py-4">Aucun résultat pour cette recherche.</td>
+                                </tr>
                             }
                         </tbody>
                     </table>

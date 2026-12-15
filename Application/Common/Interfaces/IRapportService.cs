@@ -37,7 +37,7 @@ public interface IRapportService
 {
     // ---- Back-office ----
 
-    Task<RapportResultatRecherche> RechercherAdminAsync(int page, int taillePage);
+    Task<RapportResultatRecherche> RechercherAdminAsync(int page, int taillePage, string? terme = null);
 
     Task<Rapport?> GetByIdAsync(int id);
 

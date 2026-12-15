@@ -80,6 +80,10 @@
                         }
                         else
                         {
+                            <div class="mb-3">
+                                <label for="cartesAttribueesFilter" class="form-label visually-hidden">Filtrer les cartes attribuées</label>
+                                <input type="search" id="cartesAttribueesFilter" class="form-control" style="max-width: 320px;" placeholder="Rechercher par code ou titre..." data-filtre-liste="#cartesAttribueesTableBody" data-filtre-vide="#cartesAttribueesNoResults">
+                            </div>
                             <div class="table-responsive">
                                 <table class="table align-middle mb-0">
                                     <thead>
@@ -89,10 +93,10 @@
                                             <droit-visible code="CARTE.MODIFIER"><th scope="col" class="text-end">Actions</th></droit-visible>
                                         </tr>
                                     </thead>
-                                    <tbody>
+                                    <tbody id="cartesAttribueesTableBody">
                                         @foreach (var attribution in Model.Attributions)
                                         {
-                                            <tr>
+                                            <tr data-searchable>
                                                 <td><a asp-controller="Cartes" asp-action="Details" asp-route-id="@attribution.CarteCompetenceId"><code>@attribution.CarteCode</code> — @attribution.CarteTitreTheorie</a></td>
                                                 <td class="text-muted">@attribution.AttribueLe.ToLocalTime().ToString("dd/MM/yyyy")</td>
                                                 <droit-visible code="CARTE.MODIFIER">
@@ -104,6 +108,9 @@
                                                 </droit-visible>
                                             </tr>
                                         }
+                                        <tr id="cartesAttribueesNoResults" class="d-none">
+                                            <td colspan="3" class="text-muted text-center py-4">Aucun résultat pour cette recherche.</td>
+                                        </tr>
                                     </tbody>
                                 </table>
                             </div>

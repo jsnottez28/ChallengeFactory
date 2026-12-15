@@ -77,6 +77,10 @@
                 }
                 else
                 {
+                    <div class="mb-3">
+                        <label for="preuvesEtapeFilter" class="form-label visually-hidden">Filtrer les preuves</label>
+                        <input type="search" id="preuvesEtapeFilter" class="form-control" style="max-width: 320px;" placeholder="Rechercher par auteur..." data-filtre-liste="#preuvesEtapeTableBody" data-filtre-vide="#preuvesEtapeNoResults">
+                    </div>
                     <div class="table-responsive">
                         <table class="table align-middle mb-0">
                             <thead>
@@ -88,10 +92,10 @@
                                     <th scope="col" class="text-end">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="preuvesEtapeTableBody">
                                 @foreach (var preuve in Model)
                                 {
-                                    <tr>
+                                    <tr data-searchable>
                                         <td>@preuve.AuteurNomComplet</td>
                                         <td>
                                             @switch (preuve.Statut)
@@ -136,6 +140,9 @@
                                         </td>
                                     </tr>
                                 }
+                                <tr id="preuvesEtapeNoResults" class="d-none">
+                                    <td colspan="5" class="text-muted text-center py-4">Aucun résultat pour cette recherche.</td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>

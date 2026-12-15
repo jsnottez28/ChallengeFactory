@@ -22,13 +22,14 @@ public class RapportsAdminController(IRapportService rapportService, IWebHostEnv
 
     [HttpGet("")]
     [Authorize(Policy = "Droit:RAPPORT.CONSULTER")]
-    public async Task<IActionResult> Index(int page = 1)
+    public async Task<IActionResult> Index(int page = 1, string? terme = null)
     {
-        var resultat = await rapportService.RechercherAdminAsync(Math.Max(page, 1), 20);
+        var resultat = await rapportService.RechercherAdminAsync(Math.Max(page, 1), 20, terme);
 
         ViewData["Page"] = Math.Max(page, 1);
         ViewData["NombrePages"] = (int)Math.Ceiling(resultat.NombreTotal / 20.0);
         ViewData["Statuts"] = resultat.Rapports.ToDictionary(r => r.Id, r => rapportService.DeterminerStatutAffiche(r));
+        ViewData["Terme"] = terme;
 
         return View(resultat.Rapports);
     }

@@ -26,13 +26,14 @@ public class ArticlesAdminController(IArticleService articleService, IWebHostEnv
 
     [HttpGet("")]
     [Authorize(Policy = "Droit:ARTICLE.CONSULTER")]
-    public async Task<IActionResult> Index(int page = 1)
+    public async Task<IActionResult> Index(int page = 1, string? terme = null)
     {
-        var resultat = await articleService.RechercherAdminAsync(Math.Max(page, 1), 20);
+        var resultat = await articleService.RechercherAdminAsync(Math.Max(page, 1), 20, terme);
 
         ViewData["Page"] = Math.Max(page, 1);
         ViewData["NombrePages"] = (int)Math.Ceiling(resultat.NombreTotal / 20.0);
         ViewData["Statuts"] = resultat.Articles.ToDictionary(a => a.Id, a => articleService.DeterminerStatutAffiche(a));
+        ViewData["Terme"] = terme;
 
         return View(resultat.Articles);
     }

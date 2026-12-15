@@ -31,6 +31,10 @@
                 }
                 else
                 {
+                    <div class="mb-3">
+                        <label for="recapFilter" class="form-label visually-hidden">Filtrer les participants</label>
+                        <input type="search" id="recapFilter" class="form-control" style="max-width: 320px;" placeholder="Filtrer par participant..." data-filtre-liste="#recapTableBody" data-filtre-vide="#recapNoResults">
+                    </div>
                     <div class="table-responsive">
                         <table class="table align-middle mb-0">
                             <thead>
@@ -41,10 +45,10 @@
                                     <th scope="col">Travail en autonomie</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="recapTableBody">
                                 @foreach (var membre in recap)
                                 {
-                                    <tr>
+                                    <tr data-searchable>
                                         <td class="fw-semibold">@membre.NomComplet</td>
                                         <td>
                                             @membre.NombreSeancesSignees / @membre.NombreSeancesTotal
@@ -61,6 +65,9 @@
                                         <td>@membre.TotalHeuresTravailPersonnel.ToString("0.##") h</td>
                                     </tr>
                                 }
+                                <tr id="recapNoResults" class="d-none">
+                                    <td colspan="4" class="text-muted text-center py-4">Aucun résultat pour cette recherche.</td>
+                                </tr>
                             </tbody>
                             <tfoot>
                                 <tr class="fw-semibold">
