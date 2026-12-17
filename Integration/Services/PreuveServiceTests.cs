@@ -440,4 +440,24 @@ public class PreuveServiceTests
         Assert.Equal(Application.Common.PointsConfig.PointsKarmaDecisionPair, pointsPairActif.TotalPointsKarma);
         Assert.Equal(0, pointsPairInactif.TotalPointsKarma);
     }
+
+    [Fact]
+    public async Task GetPreuvesUtilisateurCohorteAsync_NeRenvoieQueLesPreuvesDeCetUtilisateur()
+    {
+        var (dbContext, cohorteService, preuveService) = CreerServices();
+        await using var _ = dbContext;
+
+        var (cohorteId, etapeId, membres, _) = await CreerCohorteActiveAsync(dbContext, cohorteService, nombreMembres: 2);
+        var auteur = membres[0];
+        var autreMembre = membres[1];
+
+        await preuveService.DeposerOuModifierAsync(auteur.Id, cohorteId, etapeId, "Ma preuve", [], null);
+        await preuveService.DeposerOuModifierAsync(autreMembre.Id, cohorteId, etapeId, "Une autre preuve", [], null);
+
+        var preuvesAuteur = await preuveService.GetPreuvesUtilisateurCohorteAsync(auteur.Id, cohorteId);
+
+        var preuve = Assert.Single(preuvesAuteur);
+        Assert.Equal(1, preuve.NumeroEtape);
+        Assert.Equal(StatutPreuve.Soumise, preuve.Statut);
+    }
 }

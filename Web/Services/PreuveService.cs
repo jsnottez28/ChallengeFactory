@@ -367,6 +367,24 @@ public sealed class PreuveService(
         }).ToList();
     }
 
+    public async Task<List<PreuveResumeMembreInfo>> GetPreuvesUtilisateurCohorteAsync(string utilisateurId, int cohorteId)
+    {
+        var preuves = await dbContext.Preuves
+            .Include(p => p.ChallengeEtape)
+            .Where(p => p.UtilisateurId == utilisateurId && p.CohorteId == cohorteId)
+            .OrderBy(p => p.ChallengeEtape.NumeroEtape)
+            .ToListAsync();
+
+        return preuves.Select(p => new PreuveResumeMembreInfo
+        {
+            PreuveId = p.Id,
+            NumeroEtape = p.ChallengeEtape.NumeroEtape,
+            TitreEtape = p.ChallengeEtape.TitreEtape,
+            Statut = p.Statut,
+            DateDepot = p.DateDepot,
+        }).ToList();
+    }
+
     public async Task<ResumeClotureEtapeInfo> GetResumeAvantClotureAsync(int cohorteId)
     {
         var cohorte = await dbContext.Cohortes.FirstOrDefaultAsync(c => c.Id == cohorteId);

@@ -1,0 +1,193 @@
+@model Web.Controllers.UtilisateursController.UserCohortesViewModel
+@using Domain.Entities
+@{
+    ViewData["Title"] = $"Cohortes de {Model.DisplayName}";
+}
+
+<section class="backend-page">
+    <div class="container-fluid">
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a asp-page="/Dashboard/Index">Accueil</a></li>
+                <li class="breadcrumb-item"><a asp-page="/Admin/Index">Administration</a></li>
+                <li class="breadcrumb-item"><a asp-page="/Admin/Utilisateurs">Utilisateurs</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Cohortes de @Model.DisplayName</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+            <div>
+                <p class="text-muted mb-1">Administration</p>
+                <h1 class="h3 mb-0">Cohortes de @Model.DisplayName</h1>
+            </div>
+            <a asp-page="/Admin/Utilisateurs" class="btn btn-outline-secondary">Retour aux utilisateurs</a>
+        </div>
+
+        @if (Model.Cohortes.Count == 0)
+        {
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-0">Cet utilisateur n'a rejoint aucune Cohorte pour le moment.</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            @if (Model.Cohortes.Count > 1)
+            {
+                <div class="mb-3">
+                    <label for="cohortesUtilisateurFilter" class="form-label visually-hidden">Filtrer les Cohortes</label>
+                    <input type="search" id="cohortesUtilisateurFilter" class="form-control" style="max-width: 320px;" placeholder="Rechercher par nom de Cohorte ou Challenge..." data-filtre-liste="#cohortesUtilisateurListe" data-filtre-vide="#cohortesUtilisateurNoResults">
+                </div>
+            }
+
+            <div id="cohortesUtilisateurListe" class="d-flex flex-column gap-4">
+                @foreach (var item in Model.Cohortes)
+                {
+                    var cohorte = item.Membre.Cohorte;
+                    <div class="card border-0 shadow-sm" data-searchable>
+                        <div class="card-header bg-white border-bottom p-4">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                <div>
+                                    <h2 class="h5 mb-1">
+                                        <a asp-controller="Cohortes" asp-action="Details" asp-route-id="@cohorte.Id">@cohorte.Nom</a>
+                                    </h2>
+                                    <p class="text-muted small mb-0">@cohorte.ChallengeTitre — étape @cohorte.EtapeCourante/@cohorte.NombreEtapes</p>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    @switch (cohorte.Statut)
+                                    {
+                                        case StatutCohorte.EnPreparation:
+                                            <span class="badge text-bg-warning">En préparation</span>
+                                            break;
+                                        case StatutCohorte.Active:
+                                            <span class="badge text-bg-success">Active</span>
+                                            break;
+                                        default:
+                                            <span class="badge text-bg-secondary">Terminée</span>
+                                            break;
+                                    }
+                                    @if (item.Membre.EstMembreActif)
+                                    {
+                                        <span class="badge text-bg-light text-dark">Membre actif depuis le @item.Membre.DateAjout.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge text-bg-dark" title="@item.Membre.CommentaireRetrait">
+                                            Retiré le @item.Membre.DateRetrait!.Value.ToLocalTime().ToString("dd/MM/yyyy")
+                                            @(item.Membre.RetireParNomComplet is not null ? $"par {item.Membre.RetireParNomComplet}" : "")
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                            @if (!item.Membre.EstMembreActif && !string.IsNullOrWhiteSpace(item.Membre.CommentaireRetrait))
+                            {
+                                <p class="text-muted small mb-0 mt-2">Commentaire d'abandon : @item.Membre.CommentaireRetrait</p>
+                            }
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="row g-4">
+                                <div class="col-12 col-lg-6">
+                                    <h3 class="h6 mb-3">Preuves déposées</h3>
+                                    @if (item.Preuves.Count == 0)
+                                    {
+                                        <p class="text-muted small mb-0">Aucune preuve déposée pour le moment.</p>
+                                    }
+                                    else
+                                    {
+                                        <div class="table-responsive">
+                                            <table class="table table-sm align-middle mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th scope="col">Étape</th>
+                                                        <th scope="col">Statut</th>
+                                                        <th scope="col">Déposée le</th>
+                                                        <th scope="col"></th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var preuve in item.Preuves)
+                                                    {
+                                                        <tr>
+                                                            <td>@preuve.NumeroEtape — @preuve.TitreEtape</td>
+                                                            <td>
+                                                                @switch (preuve.Statut)
+                                                                {
+                                                                    case StatutPreuve.Soumise:
+                                                                        <span class="badge text-bg-secondary">Soumise</span>
+                                                                        break;
+                                                                    case StatutPreuve.ValideeParLesPairs:
+                                                                        <span class="badge text-bg-info">Validée par les pairs</span>
+                                                                        break;
+                                                                    case StatutPreuve.ValideeDefinitivement:
+                                                                        <span class="badge text-bg-success">Validée définitivement</span>
+                                                                        break;
+                                                                    default:
+                                                                        <span class="badge text-bg-dark">Non validée à la clôture</span>
+                                                                        break;
+                                                                }
+                                                            </td>
+                                                            <td>@preuve.DateDepot.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                                                            <td class="text-end">
+                                                                <a asp-controller="Preuves" asp-action="Detail" asp-route-preuveId="@preuve.PreuveId" asp-route-cohorteId="@cohorte.Id" class="btn btn-sm btn-outline-secondary">Voir</a>
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    }
+                                </div>
+
+                                <div class="col-12 col-lg-3">
+                                    <h3 class="h6 mb-3">Émargements</h3>
+                                    @if (item.Emargements is null || item.Emargements.NombreSeancesTotal == 0)
+                                    {
+                                        <p class="text-muted small mb-0">Aucun émargement pour le moment.</p>
+                                    }
+                                    else
+                                    {
+                                        <p class="mb-1"><strong>@item.Emargements.NombreSeancesSignees</strong> / @item.Emargements.NombreSeancesTotal séance(s) signée(s)</p>
+                                        @if (item.Emargements.TotalHeuresPresence > 0)
+                                        {
+                                            <p class="text-muted small mb-1">@item.Emargements.TotalHeuresPresence.ToString("0.#") h de présence</p>
+                                        }
+                                        @if (item.Emargements.TotalHeuresTravailPersonnel > 0)
+                                        {
+                                            <p class="text-muted small mb-0">@item.Emargements.TotalHeuresTravailPersonnel.ToString("0.#") h de travail personnel</p>
+                                        }
+                                    }
+                                    <a asp-controller="Cohortes" asp-action="RecapEmargements" asp-route-id="@cohorte.Id" class="small">Voir le récapitulatif de la Cohorte</a>
+                                </div>
+
+                                <div class="col-12 col-lg-3">
+                                    <h3 class="h6 mb-3">Questionnaire mi-parcours</h3>
+                                    @if (item.Questionnaire is null)
+                                    {
+                                        <p class="text-muted small mb-0">Pas encore répondu.</p>
+                                    }
+                                    else
+                                    {
+                                        var q = item.Questionnaire;
+                                        <p class="text-muted small mb-1">Répondu le @q.RepondueLe.ToLocalTime().ToString("dd/MM/yyyy")</p>
+                                        <p class="mb-1">Projet toujours pertinent : <strong>@q.ProjetToujoursPertinent</strong></p>
+                                        <p class="mb-1">Satisfaction de l'accompagnement : <strong>@q.NoteAccompagnement</strong>/10</p>
+                                        @if (!string.IsNullOrWhiteSpace(q.DifficultesRencontrees))
+                                        {
+                                            <p class="text-muted small mb-1">Difficultés : @q.DifficultesRencontrees</p>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(q.AjustementsSouhaites))
+                                        {
+                                            <p class="text-muted small mb-0">Ajustements souhaités : @q.AjustementsSouhaites</p>
+                                        }
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                <div id="cohortesUtilisateurNoResults" class="d-none text-muted text-center py-4">Aucune Cohorte ne correspond à ce filtre.</div>
+            </div>
+        }
+    </div>
+</section>

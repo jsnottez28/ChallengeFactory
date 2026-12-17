@@ -54,6 +54,21 @@ public sealed class QuestionnaireMiParcoursService(ApplicationDbContext dbContex
     public Task<bool> ADejaReponduAsync(int cohorteId, string utilisateurId) =>
         dbContext.QuestionnairesMiParcoursReponses.AnyAsync(r => r.CohorteId == cohorteId && r.UtilisateurId == utilisateurId);
 
+    public async Task<QuestionnaireMiParcoursReponseInfo?> GetReponseAsync(int cohorteId, string utilisateurId)
+    {
+        var reponse = await dbContext.QuestionnairesMiParcoursReponses
+            .FirstOrDefaultAsync(r => r.CohorteId == cohorteId && r.UtilisateurId == utilisateurId);
+
+        return reponse is null ? null : new QuestionnaireMiParcoursReponseInfo
+        {
+            ProjetToujoursPertinent = reponse.ProjetToujoursPertinent,
+            NoteAccompagnement = reponse.NoteAccompagnement,
+            DifficultesRencontrees = reponse.DifficultesRencontrees,
+            AjustementsSouhaites = reponse.AjustementsSouhaites,
+            RepondueLe = reponse.RepondueLe,
+        };
+    }
+
     public async Task<QuestionnaireMiParcoursStats> GetStatsAsync(int cohorteId)
     {
         var reponses = await dbContext.QuestionnairesMiParcoursReponses

@@ -102,6 +102,33 @@ public sealed class CohorteService(
         }).ToList();
     }
 
+    public async Task<List<CohorteMembreDetailInfo>> GetCohortesUtilisateurAsync(string utilisateurId)
+    {
+        var membres = await dbContext.CohorteMembres
+            .Include(m => m.RetirePar)
+            .Include(m => m.Cohorte).ThenInclude(c => c.Challenge)
+            .Include(m => m.Cohorte).ThenInclude(c => c.Organisation)
+            .Include(m => m.Cohorte).ThenInclude(c => c.Membres)
+            .Where(m => m.UtilisateurId == utilisateurId)
+            .OrderByDescending(m => m.DateAjout)
+            .ToListAsync();
+
+        var cohortes = membres.Select(m => m.Cohorte).ToList();
+        var resumes = cohortes.Select(VersResume).ToList();
+        await RemplirChallengeEtapeCouranteIdAsync(cohortes, resumes);
+
+        return membres.Zip(resumes, (m, resume) => new CohorteMembreDetailInfo
+        {
+            CohorteMembreId = m.Id,
+            Cohorte = resume,
+            DateAjout = m.DateAjout,
+            MethodeAjout = m.MethodeAjout,
+            DateRetrait = m.DateRetrait,
+            CommentaireRetrait = m.CommentaireRetrait,
+            RetireParNomComplet = m.RetirePar is not null ? NomComplet(m.RetirePar) : null,
+        }).ToList();
+    }
+
     public async Task<(bool Success, string? ErrorMessage)> RetirerMembreAsync(int cohorteMembreId, string commentaire, string gestionnaireId)
     {
         if (string.IsNullOrWhiteSpace(commentaire))

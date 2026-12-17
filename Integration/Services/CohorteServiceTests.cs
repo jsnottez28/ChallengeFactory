@@ -863,4 +863,36 @@ public class CohorteServiceTests
         var resume = await cohorteService.GetResumeAsync(cohorteId.Value);
         Assert.Equal(1, resume!.NombreMembres);
     }
+
+    [Fact]
+    public async Task GetCohortesUtilisateurAsync_InclutLesCohortesDontLeMembreAEteRetire()
+    {
+        await using var dbContext = InMemoryDbContextFactory.Create();
+        var cohorteService = CreerCohorteService(dbContext);
+
+        var (challengeActif, _, _) = await PreparerChallengePublieAsync(dbContext, codePrefix: "ACTIF");
+        var (challengeRetire, _, _) = await PreparerChallengePublieAsync(dbContext, codePrefix: "RETIRE");
+        var gestionnaire = new ApplicationUser { UserName = "coach@test.local", Email = "coach@test.local" };
+        var apprenant = new ApplicationUser { UserName = "apprenant@test.local", Email = "apprenant@test.local" };
+        dbContext.Users.AddRange(gestionnaire, apprenant);
+        await dbContext.SaveChangesAsync();
+
+        var (_, _, cohorteActiveId) = await cohorteService.CreateAsync(new CohorteInput { ChallengeId = challengeActif.Id, Nom = "Cohorte Active" });
+        await cohorteService.AjouterMembreManuelAsync(cohorteActiveId!.Value, apprenant.Id);
+
+        var (_, _, cohorteRetireeId) = await cohorteService.CreateAsync(new CohorteInput { ChallengeId = challengeRetire.Id, Nom = "Cohorte Quittee" });
+        await cohorteService.AjouterMembreManuelAsync(cohorteRetireeId!.Value, apprenant.Id);
+        var membreRetire = await dbContext.CohorteMembres.SingleAsync(m => m.CohorteId == cohorteRetireeId.Value && m.UtilisateurId == apprenant.Id);
+        await cohorteService.RetirerMembreAsync(membreRetire.Id, "A changé de poste.", gestionnaire.Id);
+
+        var cohortes = await cohorteService.GetCohortesUtilisateurAsync(apprenant.Id);
+
+        Assert.Equal(2, cohortes.Count);
+        var active = Assert.Single(cohortes, c => c.Cohorte.Id == cohorteActiveId.Value);
+        Assert.True(active.EstMembreActif);
+        var retiree = Assert.Single(cohortes, c => c.Cohorte.Id == cohorteRetireeId.Value);
+        Assert.False(retiree.EstMembreActif);
+        Assert.Equal("A changé de poste.", retiree.CommentaireRetrait);
+        Assert.NotNull(retiree.DateRetrait);
+    }
 }

@@ -22,7 +22,11 @@ public class UtilisateursController(
     IScheinService scheinService,
     IKilmannService kilmannService,
     IDriversService driversService,
-    IEmailService emailService) : Controller
+    IEmailService emailService,
+    ICohorteService cohorteService,
+    IPreuveService preuveService,
+    IEmargementService emargementService,
+    IQuestionnaireMiParcoursService questionnaireMiParcoursService) : Controller
 {
     [HttpGet("{userId}/Roles")]
     [Authorize(Policy = "Droit:UTILISATEUR.CONSULTER")]
@@ -286,6 +290,62 @@ public class UtilisateursController(
         };
 
         return View(model);
+    }
+
+    // Point d'acces unique a toutes les Cohortes suivies par un utilisateur (preuves
+    // deposees, emargements, questionnaire mi-parcours), toutes Cohortes confondues - y
+    // compris celles dont il a ete retire (historique, cf. CohorteMembreDetailInfo).
+    // Complement cote administration a "Mon parcours en cours" (cote apprenant), qui ne
+    // montre que la Cohorte active en cours de l'utilisateur lui-meme.
+    [HttpGet("{userId}/Cohortes")]
+    [Authorize(Policy = "Droit:COHORTE.CONSULTER")]
+    public async Task<IActionResult> Cohortes(string userId)
+    {
+        var user = await userManager.FindByIdAsync(userId);
+        if (user is null)
+        {
+            return NotFound();
+        }
+
+        var displayName = string.Join(" ", new[] { user.Prenom, user.Nom }.Where(value => !string.IsNullOrWhiteSpace(value)));
+
+        var membres = await cohorteService.GetCohortesUtilisateurAsync(userId);
+        var cohortesViewModel = new List<UserCohorteItemViewModel>();
+        foreach (var membre in membres)
+        {
+            var recap = await emargementService.GetRecapCohorteAsync(membre.Cohorte.Id);
+            cohortesViewModel.Add(new UserCohorteItemViewModel
+            {
+                Membre = membre,
+                Preuves = await preuveService.GetPreuvesUtilisateurCohorteAsync(userId, membre.Cohorte.Id),
+                Emargements = recap.FirstOrDefault(r => r.UtilisateurId == userId),
+                Questionnaire = await questionnaireMiParcoursService.GetReponseAsync(membre.Cohorte.Id, userId),
+            });
+        }
+
+        var model = new UserCohortesViewModel
+        {
+            UserId = user.Id,
+            DisplayName = string.IsNullOrWhiteSpace(displayName) ? (user.Email ?? user.UserName ?? "Utilisateur") : displayName,
+            Cohortes = cohortesViewModel,
+        };
+
+        return View(model);
+    }
+
+    public sealed class UserCohortesViewModel
+    {
+        public string UserId { get; set; } = string.Empty;
+        public string DisplayName { get; set; } = string.Empty;
+        public List<UserCohorteItemViewModel> Cohortes { get; set; } = [];
+    }
+
+    public sealed class UserCohorteItemViewModel
+    {
+        public CohorteMembreDetailInfo Membre { get; set; } = null!;
+        public List<PreuveResumeMembreInfo> Preuves { get; set; } = [];
+        public RecapEmargementMembreInfo? Emargements { get; set; }
+        public QuestionnaireMiParcoursReponseInfo? Questionnaire { get; set; }
     }
 
     public sealed class UserTestsViewModel

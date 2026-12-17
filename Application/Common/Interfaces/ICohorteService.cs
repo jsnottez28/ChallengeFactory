@@ -69,6 +69,23 @@ public sealed class CohorteMembreInfo
     public string? RetireParNomComplet { get; set; }
 }
 
+// Cote administration : une Cohorte suivie par un utilisateur donne, pour la fiche
+// "Cohortes" de Admin/Utilisateurs (GetCohortesUtilisateurAsync). Inclut les Cohortes
+// dont le membre a ete retire (contrairement a ParcoursEnCoursInfo, reserve a
+// l'affichage cote apprenant) - c'est tout l'interet de cette fiche : garder
+// l'historique visible cote administration (cf. CohorteMembreInfo.EstRetire).
+public sealed class CohorteMembreDetailInfo
+{
+    public int CohorteMembreId { get; set; }
+    public CohorteResume Cohorte { get; set; } = null!;
+    public DateTime DateAjout { get; set; }
+    public MethodeAjoutMembre MethodeAjout { get; set; }
+    public bool EstMembreActif => DateRetrait is null;
+    public DateTime? DateRetrait { get; set; }
+    public string? CommentaireRetrait { get; set; }
+    public string? RetireParNomComplet { get; set; }
+}
+
 public sealed class CohorteEtapeValidationInfo
 {
     public int NumeroEtape { get; set; }
@@ -170,6 +187,11 @@ public interface ICohorteService
     Task<CohorteResume?> GetResumeAsync(int id);
 
     Task<List<CohorteMembreInfo>> GetMembresAsync(int id);
+
+    // Pour la fiche "Cohortes" de Admin/Utilisateurs (cf. CohorteMembreDetailInfo) :
+    // toutes les Cohortes suivies par un utilisateur, y compris celles dont il a ete
+    // retire.
+    Task<List<CohorteMembreDetailInfo>> GetCohortesUtilisateurAsync(string utilisateurId);
 
     Task<List<CohorteEtapeValidationInfo>> GetHistoriqueValidationsAsync(int id);
 

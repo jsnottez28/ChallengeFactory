@@ -132,40 +132,55 @@
                                                     </form>
                                                 </td>
                                                 <td class="text-end">
-                                                    <div class="d-flex justify-content-end gap-2">
-                                                        @if (user.Statut != StatutUtilisateur.Actif)
-                                                        {
-                                                            <form method="post" asp-page-handler="UpdateStatut">
-                                                                <input type="hidden" name="userId" value="@user.Id">
-                                                                <input type="hidden" name="statut" value="@StatutUtilisateur.Actif">
-                                                                <button type="submit" class="btn btn-sm btn-success">Valider l'accès</button>
-                                                            </form>
-                                                        }
-                                                        else
-                                                        {
-                                                            <form method="post" asp-page-handler="UpdateStatut">
-                                                                <input type="hidden" name="userId" value="@user.Id">
-                                                                <input type="hidden" name="statut" value="@StatutUtilisateur.Inactif">
-                                                                <button type="submit" class="btn btn-sm btn-outline-danger">Désactiver</button>
-                                                            </form>
-                                                        }
-                                                        <droit-visible code="UTILISATEUR.CONSULTER">
-                                                            <a asp-controller="Utilisateurs" asp-action="Roles" asp-route-userId="@user.Id" class="btn btn-sm btn-outline-secondary">Rôles RBAC</a>
-                                                        </droit-visible>
-                                                        <droit-visible code="CARTE.CONSULTER">
-                                                            <a asp-controller="Utilisateurs" asp-action="Cartes" asp-route-userId="@user.Id" class="btn btn-sm btn-outline-secondary">Cartes</a>
-                                                        </droit-visible>
-                                                        <droit-visible code="TEST.CONSULTER">
-                                                            <a asp-controller="Utilisateurs" asp-action="Tests" asp-route-userId="@user.Id" class="btn btn-sm btn-outline-secondary">Tests</a>
-                                                        </droit-visible>
-                                                        <droit-visible code="UTILISATEUR.MODIFIER">
-                                                            <form method="post" asp-controller="Utilisateurs" asp-action="ReinitialiserMotDePasse" asp-route-userId="@user.Id" class="d-inline" onsubmit="return confirm('Envoyer un email de réinitialisation du mot de passe à cet utilisateur ?');">
-                                                                <button type="submit" class="btn btn-sm btn-outline-secondary">Réinitialiser le mot de passe</button>
-                                                            </form>
-                                                            <form method="post" asp-controller="Utilisateurs" asp-action="DefinirMotDePasseTemporaire" asp-route-userId="@user.Id" class="d-inline" onsubmit="return confirm('Définir un mot de passe temporaire pour cet utilisateur ?');">
-                                                                <button type="submit" class="btn btn-sm btn-outline-secondary">Mot de passe temporaire</button>
-                                                            </form>
-                                                        </droit-visible>
+                                                    <div class="dropdown">
+                                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                                            Actions
+                                                        </button>
+                                                        <ul class="dropdown-menu dropdown-menu-end">
+                                                            <li>
+                                                                @if (user.Statut != StatutUtilisateur.Actif)
+                                                                {
+                                                                    <form method="post" asp-page-handler="UpdateStatut">
+                                                                        <input type="hidden" name="userId" value="@user.Id">
+                                                                        <input type="hidden" name="statut" value="@StatutUtilisateur.Actif">
+                                                                        <button type="submit" class="dropdown-item">Valider l'accès</button>
+                                                                    </form>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <form method="post" asp-page-handler="UpdateStatut">
+                                                                        <input type="hidden" name="userId" value="@user.Id">
+                                                                        <input type="hidden" name="statut" value="@StatutUtilisateur.Inactif">
+                                                                        <button type="submit" class="dropdown-item text-danger">Désactiver</button>
+                                                                    </form>
+                                                                }
+                                                            </li>
+                                                            <droit-visible code="UTILISATEUR.CONSULTER">
+                                                                <li><a class="dropdown-item" asp-controller="Utilisateurs" asp-action="Roles" asp-route-userId="@user.Id">Rôles RBAC</a></li>
+                                                            </droit-visible>
+                                                            <droit-visible code="CARTE.CONSULTER">
+                                                                <li><a class="dropdown-item" asp-controller="Utilisateurs" asp-action="Cartes" asp-route-userId="@user.Id">Cartes</a></li>
+                                                            </droit-visible>
+                                                            <droit-visible code="TEST.CONSULTER">
+                                                                <li><a class="dropdown-item" asp-controller="Utilisateurs" asp-action="Tests" asp-route-userId="@user.Id">Tests</a></li>
+                                                            </droit-visible>
+                                                            <droit-visible code="COHORTE.CONSULTER">
+                                                                <li><a class="dropdown-item" asp-controller="Utilisateurs" asp-action="Cohortes" asp-route-userId="@user.Id">Cohortes</a></li>
+                                                            </droit-visible>
+                                                            <droit-visible code="UTILISATEUR.MODIFIER">
+                                                                <li><hr class="dropdown-divider"></li>
+                                                                <li>
+                                                                    <form method="post" asp-controller="Utilisateurs" asp-action="ReinitialiserMotDePasse" asp-route-userId="@user.Id" onsubmit="return confirm('Envoyer un email de réinitialisation du mot de passe à cet utilisateur ?');">
+                                                                        <button type="submit" class="dropdown-item">Réinitialiser le mot de passe</button>
+                                                                    </form>
+                                                                </li>
+                                                                <li>
+                                                                    <form method="post" asp-controller="Utilisateurs" asp-action="DefinirMotDePasseTemporaire" asp-route-userId="@user.Id" onsubmit="return confirm('Définir un mot de passe temporaire pour cet utilisateur ?');">
+                                                                        <button type="submit" class="dropdown-item">Mot de passe temporaire</button>
+                                                                    </form>
+                                                                </li>
+                                                            </droit-visible>
+                                                        </ul>
                                                     </div>
                                                 </td>
                                             </tr>

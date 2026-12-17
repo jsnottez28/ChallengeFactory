@@ -80,6 +80,18 @@ public sealed class PreuveEtapeInfo
     public int NombreDecisionsValidePairs { get; set; }
 }
 
+// Pour la fiche "Cohortes" de Admin/Utilisateurs (GetPreuvesUtilisateurCohorteAsync) :
+// toutes les preuves deposees par un membre dans une Cohorte, toutes etapes confondues
+// (contrairement a PreuveEtapeInfo/GetPreuvesEtapeAsync, limite a l'etape courante).
+public sealed class PreuveResumeMembreInfo
+{
+    public int PreuveId { get; set; }
+    public int NumeroEtape { get; set; }
+    public string TitreEtape { get; set; } = string.Empty;
+    public StatutPreuve Statut { get; set; }
+    public DateTime DateDepot { get; set; }
+}
+
 public sealed class ResumeClotureEtapeInfo
 {
     public int NumeroEtape { get; set; }
@@ -183,6 +195,10 @@ public interface IPreuveService
     // ---- Cote gestionnaire (droit PREUVE.VALIDER) ----
 
     Task<List<PreuveEtapeInfo>> GetPreuvesEtapeAsync(int cohorteId);
+
+    // Pour la fiche "Cohortes" de Admin/Utilisateurs : toutes les preuves d'un membre,
+    // toutes etapes confondues, dans une Cohorte precise.
+    Task<List<PreuveResumeMembreInfo>> GetPreuvesUtilisateurCohorteAsync(string utilisateurId, int cohorteId);
 
     // Vue complete (fichiers, description, fil des retours pairs + Gestionnaire) pour un
     // Gestionnaire/Coach/Chef de Projet (droit PREUVE.CONSULTER) - meme forme que
