@@ -359,7 +359,7 @@
     <script src="~/js/liste-filtre.js" asp-append-version="true"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const dropdownToggles = document.querySelectorAll('#backendNavbar [data-bs-toggle="dropdown"]');
+            const dropdownToggles = document.querySelectorAll('[data-bs-toggle="dropdown"]');
 
             dropdownToggles.forEach(function (toggle) {
                 if (window.bootstrap?.Dropdown) {
@@ -383,7 +383,7 @@
                         return;
                     }
 
-                    document.querySelectorAll('#backendNavbar .dropdown-menu.show').forEach(function (openMenu) {
+                    document.querySelectorAll('.dropdown-menu.show').forEach(function (openMenu) {
                         if (openMenu !== menu) {
                             openMenu.classList.remove('show');
                         }
