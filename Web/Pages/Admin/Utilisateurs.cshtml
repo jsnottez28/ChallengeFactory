@@ -69,7 +69,7 @@
                         {
                             <div class="mb-3">
                                 <label for="utilisateursFilter" class="form-label visually-hidden">Filtrer les utilisateurs</label>
-                                <input type="search" id="utilisateursFilter" class="form-control" placeholder="Filtrer par nom, email, statut ou rôle..." data-filtre-liste="#utilisateursTableBody" data-filtre-vide="#utilisateursNoResults">
+                                <input type="search" id="utilisateursFilter" class="form-control" placeholder="Filtrer par nom, email ou statut..." data-filtre-liste="#utilisateursTableBody" data-filtre-vide="#utilisateursNoResults">
                             </div>
                         }
 
@@ -80,7 +80,6 @@
                                         <th scope="col">Nom</th>
                                         <th scope="col">Email</th>
                                         <th scope="col">Statut</th>
-                                        <th scope="col">Rôle</th>
                                         <th scope="col" class="text-end">Actions</th>
                                     </tr>
                                 </thead>
@@ -88,7 +87,7 @@
                                     @if (Model.Users.Count == 0)
                                     {
                                         <tr>
-                                            <td colspan="5" class="text-center text-muted py-4">Aucun utilisateur trouvé.</td>
+                                            <td colspan="4" class="text-center text-muted py-4">Aucun utilisateur trouvé.</td>
                                         </tr>
                                     }
                                     else
@@ -96,9 +95,9 @@
                                         foreach (var user in Model.Users)
                                         {
                                             <tr data-searchable>
-                                                <td class="fw-semibold">@user.DisplayName</td>
+                                                <td class="fw-semibold text-truncate" style="max-width: 160px;" title="@user.DisplayName">@user.DisplayName</td>
                                                 <td>
-                                                    @user.Email
+                                                    <span class="d-inline-block text-truncate align-bottom" style="max-width: 200px;" title="@user.Email">@user.Email</span>
                                                     @if (!user.EmailConfirmed)
                                                     {
                                                         <span class="badge text-bg-light text-muted ms-1" title="L'utilisateur n'a pas encore confirmé son email">email non confirmé</span>
@@ -117,19 +116,6 @@
                                                             <span class="badge text-bg-secondary">Inactif</span>
                                                             break;
                                                     }
-                                                </td>
-                                                <td>
-                                                    <form method="post" asp-page-handler="UpdateRole" class="d-flex flex-wrap align-items-center gap-2">
-                                                        <input type="hidden" name="userId" value="@user.Id">
-                                                        <select name="roleName" class="form-select form-select-sm w-auto" aria-label="Rôle de @user.DisplayName">
-                                                            <option value="">Aucun rôle</option>
-                                                            @foreach (var role in Model.Roles)
-                                                            {
-                                                                <option value="@role" selected="@(role == user.RoleName)">@role</option>
-                                                            }
-                                                        </select>
-                                                        <button type="submit" class="btn btn-sm btn-outline-primary">Enregistrer</button>
-                                                    </form>
                                                 </td>
                                                 <td class="text-end">
                                                     <div class="dropdown">
@@ -186,7 +172,7 @@
                                             </tr>
                                         }
                                         <tr id="utilisateursNoResults" class="d-none">
-                                            <td colspan="5" class="text-center text-muted py-4">Aucun utilisateur ne correspond a ce filtre.</td>
+                                            <td colspan="4" class="text-center text-muted py-4">Aucun utilisateur ne correspond a ce filtre.</td>
                                         </tr>
                                     }
                                 </tbody>
