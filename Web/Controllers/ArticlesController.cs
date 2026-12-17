@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text;
+using System.Text.Json;
 using System.Xml.Linq;
 using Application.Common.Interfaces;
 using Domain.Entities;
@@ -94,9 +96,11 @@ public class ArticlesController(IArticleService articleService, IAuthorizationSe
             ViewData["OgImage"] = $"{DomainePublic}/uploads/articles/{article.ImageCouverture}";
         }
 
+        var urlArticle = $"{DomainePublic}/articles/{article.Slug}";
         var viewModel = new ArticleDetailViewModel
         {
             Titre = article.Titre,
+            JsonLd = ConstruireJsonLd(article, urlArticle),
             Auteur = article.Auteur,
             EstApercu = !estPublic,
             StatutAffiche = articleService.DeterminerStatutAffiche(article),
@@ -111,6 +115,76 @@ public class ArticlesController(IArticleService articleService, IAuthorizationSe
         };
 
         return View(viewModel);
+    }
+
+    // Donnees structurees schema.org (BlogPosting + fil d'Ariane) pour la page d'un article.
+    // Serialisees avec System.Text.Json (encodeur par defaut) : les caracteres sensibles
+    // (<, >, &, guillemets) sont echappes en \uXXXX, donc aucun titre ou resume saisi dans
+    // l'admin ne peut fermer la balise <script> de la vue.
+    private static string ConstruireJsonLd(Article article, string urlArticle)
+    {
+        var publie = DateTime.SpecifyKind(article.DatePublication, DateTimeKind.Utc);
+        var modifie = article.ModifieLe is { } m && m > article.DatePublication
+            ? DateTime.SpecifyKind(m, DateTimeKind.Utc)
+            : publie;
+
+        var blogPosting = new Dictionary<string, object?>
+        {
+            ["@type"] = "BlogPosting",
+            ["@id"] = urlArticle + "#article",
+            ["headline"] = article.Titre,
+            ["description"] = string.IsNullOrWhiteSpace(article.MetaDescription) ? article.Resume : article.MetaDescription,
+            ["inLanguage"] = "fr-FR",
+            ["url"] = urlArticle,
+            ["mainEntityOfPage"] = urlArticle,
+            ["datePublished"] = publie.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
+            ["dateModified"] = modifie.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture),
+            ["author"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "Person",
+                ["name"] = article.Auteur,
+            },
+            ["publisher"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "Organization",
+                ["name"] = "Challenges Factory",
+                ["url"] = DomainePublic,
+                ["logo"] = new Dictionary<string, object?>
+                {
+                    ["@type"] = "ImageObject",
+                    ["url"] = $"{DomainePublic}/brand/mark.png",
+                },
+            },
+        };
+        if (!string.IsNullOrWhiteSpace(article.ImageCouverture))
+        {
+            blogPosting["image"] = new Dictionary<string, object?>
+            {
+                ["@type"] = "ImageObject",
+                ["url"] = $"{DomainePublic}/uploads/articles/{article.ImageCouverture}",
+                ["width"] = 1200,
+                ["height"] = 630,
+                ["caption"] = article.Titre,
+            };
+        }
+
+        var filAriane = new Dictionary<string, object?>
+        {
+            ["@type"] = "BreadcrumbList",
+            ["itemListElement"] = new object[]
+            {
+                new Dictionary<string, object?> { ["@type"] = "ListItem", ["position"] = 1, ["name"] = "Accueil", ["item"] = DomainePublic + "/" },
+                new Dictionary<string, object?> { ["@type"] = "ListItem", ["position"] = 2, ["name"] = "Articles", ["item"] = DomainePublic + "/articles" },
+                new Dictionary<string, object?> { ["@type"] = "ListItem", ["position"] = 3, ["name"] = article.Titre, ["item"] = urlArticle },
+            },
+        };
+
+        var graphe = new Dictionary<string, object?>
+        {
+            ["@context"] = "https://schema.org",
+            ["@graph"] = new object[] { blogPosting, filAriane },
+        };
+        return JsonSerializer.Serialize(graphe);
     }
 
     private static ArticleApercuViewModel VersApercu(Article article) => new()
@@ -148,6 +222,8 @@ public class ArticleDetailViewModel
     public DateTime DatePublication { get; set; }
     public string? ImageCouverture { get; set; }
     public string ContenuHtml { get; set; } = string.Empty;
+    // Bloc JSON-LD deja serialise et echappe (cf. ArticlesController.ConstruireJsonLd).
+    public string JsonLd { get; set; } = string.Empty;
     public List<ArticleSourceViewModel> Sources { get; set; } = [];
     public bool EstApercu { get; set; }
     public string StatutAffiche { get; set; } = string.Empty;

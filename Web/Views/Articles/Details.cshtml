@@ -30,7 +30,7 @@
             <div class="col-lg-8">
                 @if (!string.IsNullOrWhiteSpace(Model.ImageCouverture))
                 {
-                    <img src="~/uploads/articles/@Model.ImageCouverture" alt="" class="w-100 mb-5" style="border-radius:var(--cf-radius-lg);">
+                    <img src="~/uploads/articles/@Model.ImageCouverture" alt="@Model.Titre" width="1200" height="630" class="w-100 h-auto mb-5" style="border-radius:var(--cf-radius-lg);">
                 }
 
                 <div class="cf-article-body">
@@ -59,3 +59,9 @@
         </div>
     </div>
 </section>
+
+@* Donnees structurees de l'article (BlogPosting + BreadcrumbList), serialisees cote
+   controleur - cf. ArticlesController.ConstruireJsonLd. *@
+<script type="application/ld+json">
+@Html.Raw(Model.JsonLd)
+</script>
